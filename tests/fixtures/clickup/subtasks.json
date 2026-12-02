@@ -1,0 +1,39 @@
+{
+  "tasks": [
+    {
+      "id": "nested-b",
+      "name": "Second child",
+      "parent": "nested-parent",
+      "orderindex": "1",
+      "status": { "status": "to do", "type": "open" }
+    },
+    {
+      "id": "nested-a",
+      "name": "First child",
+      "parent": "nested-parent",
+      "orderindex": "0",
+      "status": { "status": "to do", "type": "open" }
+    },
+    {
+      "id": "nested-other",
+      "name": "First root",
+      "parent": null,
+      "orderindex": "50",
+      "status": { "status": "to do", "type": "open" }
+    },
+    {
+      "id": "nested-parent",
+      "name": "Parent",
+      "parent": null,
+      "orderindex": "100",
+      "status": { "status": "to do", "type": "open" }
+    },
+    {
+      "id": "nested-missing",
+      "name": "Missing parent",
+      "parent": "absent",
+      "orderindex": "200",
+      "status": { "status": "to do", "type": "open" }
+    }
+  ]
+}

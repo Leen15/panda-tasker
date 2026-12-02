@@ -1,0 +1,893 @@
+{
+  "/team/1/space?archived=false": {
+    "spaces": [
+      {
+        "id": "11",
+        "name": "Workspace space",
+        "archived": false
+      }
+    ]
+  },
+  "/team/1/space?archived=true": {
+    "spaces": []
+  },
+  "/space/11/folder?archived=false": {
+    "folders": [
+      {
+        "id": "21",
+        "name": "Folder",
+        "space": {
+          "id": "11"
+        },
+        "archived": false
+      }
+    ]
+  },
+  "/space/11/folder?archived=true": {
+    "folders": [
+      {
+        "id": "22",
+        "name": "Archived Folder",
+        "space": {
+          "id": "11"
+        },
+        "archived": true
+      }
+    ]
+  },
+  "/space/11/list?archived=false": {
+    "lists": []
+  },
+  "/space/11/list?archived=true": {
+    "lists": []
+  },
+  "/folder/21/list?archived=false": {
+    "lists": [
+      {
+        "id": "123",
+        "name": "TO DO",
+        "content": "Original list description",
+        "statuses": [
+          {
+            "id": "s1",
+            "status": "to do",
+            "type": "open",
+            "color": "#123456",
+            "orderindex": 0
+          },
+          {
+            "id": "s2",
+            "status": "closed",
+            "type": "closed",
+            "color": "#00aa00",
+            "orderindex": 1
+          }
+        ],
+        "space": {
+          "id": "11"
+        },
+        "folder": {
+          "id": "21"
+        },
+        "archived": false
+      }
+    ]
+  },
+  "/folder/21/list?archived=true": {
+    "lists": []
+  },
+  "/folder/22/list?archived=false": {
+    "lists": []
+  },
+  "/folder/22/list?archived=true": {
+    "lists": [
+      {
+        "id": "124",
+        "name": "Unmapped archived list",
+        "archived": true
+      }
+    ]
+  },
+  "/list/123": {
+    "id": "123",
+    "name": "TO DO",
+    "content": "Original list description",
+    "statuses": [
+      {
+        "id": "s1",
+        "status": "to do",
+        "type": "open",
+        "color": "#123456",
+        "orderindex": 0
+      },
+      {
+        "id": "s2",
+        "status": "closed",
+        "type": "closed",
+        "color": "#00aa00",
+        "orderindex": 1
+      }
+    ],
+    "space": {
+      "id": "11"
+    },
+    "folder": {
+      "id": "21"
+    },
+    "archived": false
+  },
+  "/list/123/field": {
+    "fields": [
+      {
+        "id": "money",
+        "name": "Amount",
+        "type": "currency",
+        "type_config": {
+          "currency_type": "EUR",
+          "precision": 2
+        }
+      },
+      {
+        "id": "hours",
+        "name": "Hours",
+        "type": "number",
+        "type_config": {
+          "precision": 6
+        }
+      },
+      {
+        "id": "dropdown",
+        "name": "Priority",
+        "type": "drop_down",
+        "type_config": {
+          "options": [
+            {
+              "id": "opt-a",
+              "name": "High",
+              "color": "#ff0000",
+              "orderindex": 0
+            },
+            {
+              "id": "opt-b",
+              "name": "Low",
+              "color": "#00ff00",
+              "orderindex": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "labels",
+        "name": "Labels",
+        "type": "labels",
+        "type_config": {
+          "options": [
+            {
+              "id": "lbl-a",
+              "label": "A",
+              "color": "#ff0000"
+            },
+            {
+              "id": "lbl-b",
+              "label": "B",
+              "color": "#0000ff"
+            }
+          ]
+        }
+      },
+      {
+        "id": "date",
+        "name": "Renewal",
+        "type": "date",
+        "type_config": {}
+      },
+      {
+        "id": "text",
+        "name": "Notes",
+        "type": "text",
+        "type_config": {}
+      },
+      {
+        "id": "formula",
+        "name": "Cost",
+        "type": "formula",
+        "type_config": {}
+      },
+      {
+        "id": "check",
+        "name": "Approved",
+        "type": "checkbox",
+        "type_config": {}
+      }
+    ]
+  },
+  "/list/123/task?archived=false&include_closed=true&subtasks=true&include_markdown_description=true&page=0": {
+    "tasks": [
+      {
+        "id": "t1",
+        "name": "Precision task",
+        "status": {
+          "id": "s1",
+          "status": "to do",
+          "type": "open",
+          "color": "#123456",
+          "orderindex": 0
+        },
+        "archived": false,
+        "parent": null,
+        "orderindex": "2.0000000000000001",
+        "markdown_description": "## Imported\n**Rich** [link](https://example.com)\n<script>alert(1)</script>",
+        "description": "Plain fallback",
+        "date_created": "1704067200000",
+        "date_updated": "1704153600000",
+        "due_date": "1704234600000",
+        "due_date_time": true,
+        "start_date": "1704067200000",
+        "creator": {
+          "id": 7,
+          "username": "Luca",
+          "email": "luca@example.com"
+        },
+        "assignees": [
+          {
+            "id": 8,
+            "username": "Other",
+            "email": "other@example.com"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Imported",
+            "tag_bg": "#123456",
+            "tag_fg": "#ffffff"
+          }
+        ],
+        "custom_fields": [
+          {
+            "id": "money",
+            "name": "Amount",
+            "type": "currency",
+            "type_config": {
+              "currency_type": "EUR",
+              "precision": 2
+            },
+            "value": "0.10"
+          },
+          {
+            "id": "hours",
+            "name": "Hours",
+            "type": "number",
+            "type_config": {
+              "precision": 6
+            },
+            "value": "2.000001"
+          },
+          {
+            "id": "dropdown",
+            "name": "Priority",
+            "type": "drop_down",
+            "type_config": {
+              "options": [
+                {
+                  "id": "opt-a",
+                  "name": "High",
+                  "color": "#ff0000",
+                  "orderindex": 0
+                },
+                {
+                  "id": "opt-b",
+                  "name": "Low",
+                  "color": "#00ff00",
+                  "orderindex": 1
+                }
+              ]
+            },
+            "value": 0
+          },
+          {
+            "id": "labels",
+            "name": "Labels",
+            "type": "labels",
+            "type_config": {
+              "options": [
+                {
+                  "id": "lbl-a",
+                  "label": "A",
+                  "color": "#ff0000"
+                },
+                {
+                  "id": "lbl-b",
+                  "label": "B",
+                  "color": "#0000ff"
+                }
+              ]
+            },
+            "value": ["lbl-a", "lbl-b"]
+          },
+          {
+            "id": "date",
+            "name": "Renewal",
+            "type": "date",
+            "type_config": {},
+            "value": "1704067200000"
+          },
+          {
+            "id": "text",
+            "name": "Notes",
+            "type": "text",
+            "type_config": {},
+            "value": "Preserved text"
+          },
+          {
+            "id": "formula",
+            "name": "Cost",
+            "type": "formula",
+            "type_config": {},
+            "value": "0.30"
+          },
+          {
+            "id": "check",
+            "name": "Approved",
+            "type": "checkbox",
+            "type_config": {},
+            "value": true
+          }
+        ],
+        "attachments": [
+          {
+            "id": "a1",
+            "title": "notes.txt",
+            "url": "https://attachments.clickup.com/fixture/notes.txt",
+            "mimetype": "text/plain",
+            "date": "1704067200000",
+            "user": {
+              "username": "Uploader"
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "task_id": "t2",
+            "type": 1
+          }
+        ],
+        "checklists": []
+      },
+      {
+        "id": "t2",
+        "name": "Subtask",
+        "status": {
+          "id": "s1",
+          "status": "to do",
+          "type": "open",
+          "color": "#123456",
+          "orderindex": 0
+        },
+        "archived": false,
+        "parent": "t1",
+        "orderindex": "3",
+        "markdown_description": "Child",
+        "description": "Plain fallback",
+        "date_created": "1704067200000",
+        "date_updated": "1704153600000",
+        "due_date": null,
+        "due_date_time": true,
+        "start_date": "1704067200000",
+        "creator": {
+          "id": 7,
+          "username": "Luca",
+          "email": "luca@example.com"
+        },
+        "assignees": [
+          {
+            "id": 8,
+            "username": "Other",
+            "email": "other@example.com"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Imported",
+            "tag_bg": "#123456",
+            "tag_fg": "#ffffff"
+          }
+        ],
+        "custom_fields": [
+          {
+            "id": "money",
+            "name": "Amount",
+            "type": "currency",
+            "type_config": {
+              "currency_type": "EUR",
+              "precision": 2
+            },
+            "value": "0.20"
+          }
+        ],
+        "attachments": [],
+        "dependencies": [
+          {
+            "task_id": "t2",
+            "type": 1
+          }
+        ],
+        "checklists": []
+      }
+    ],
+    "last_page": true
+  },
+  "/list/123/task?archived=true&include_closed=true&subtasks=true&include_markdown_description=true&page=0": {
+    "tasks": [
+      {
+        "id": "t3",
+        "name": "Archived completed task",
+        "status": {
+          "id": "s2",
+          "status": "closed",
+          "type": "closed",
+          "color": "#00aa00",
+          "orderindex": 1
+        },
+        "archived": true,
+        "parent": null,
+        "orderindex": "1",
+        "markdown_description": "Archived",
+        "description": "Plain fallback",
+        "date_created": "1704067200000",
+        "date_updated": "1704153600000",
+        "due_date": null,
+        "due_date_time": true,
+        "start_date": "1704067200000",
+        "creator": {
+          "id": 7,
+          "username": "Luca",
+          "email": "luca@example.com"
+        },
+        "assignees": [
+          {
+            "id": 8,
+            "username": "Other",
+            "email": "other@example.com"
+          }
+        ],
+        "tags": [
+          {
+            "name": "Imported",
+            "tag_bg": "#123456",
+            "tag_fg": "#ffffff"
+          }
+        ],
+        "custom_fields": [],
+        "attachments": [],
+        "dependencies": [
+          {
+            "task_id": "t2",
+            "type": 1
+          }
+        ],
+        "checklists": [],
+        "date_closed": "1704153600000"
+      }
+    ],
+    "last_page": true
+  },
+  "/task/t1?include_markdown_description=true": {
+    "id": "t1",
+    "name": "Precision task",
+    "status": {
+      "id": "s1",
+      "status": "to do",
+      "type": "open",
+      "color": "#123456",
+      "orderindex": 0
+    },
+    "archived": false,
+    "parent": null,
+    "orderindex": "2.0000000000000001",
+    "markdown_description": "## Imported\n**Rich** [link](https://example.com)\n<script>alert(1)</script>",
+    "description": "Plain fallback",
+    "date_created": "1704067200000",
+    "date_updated": "1704153600000",
+    "due_date": "1704234600000",
+    "due_date_time": true,
+    "start_date": "1704067200000",
+    "creator": {
+      "id": 7,
+      "username": "Luca",
+      "email": "luca@example.com"
+    },
+    "assignees": [
+      {
+        "id": 8,
+        "username": "Other",
+        "email": "other@example.com"
+      }
+    ],
+    "tags": [
+      {
+        "name": "Imported",
+        "tag_bg": "#123456",
+        "tag_fg": "#ffffff"
+      }
+    ],
+    "custom_fields": [
+      {
+        "id": "money",
+        "name": "Amount",
+        "type": "currency",
+        "type_config": {
+          "currency_type": "EUR",
+          "precision": 2
+        },
+        "value": "0.10"
+      },
+      {
+        "id": "hours",
+        "name": "Hours",
+        "type": "number",
+        "type_config": {
+          "precision": 6
+        },
+        "value": "2.000001"
+      },
+      {
+        "id": "dropdown",
+        "name": "Priority",
+        "type": "drop_down",
+        "type_config": {
+          "options": [
+            {
+              "id": "opt-a",
+              "name": "High",
+              "color": "#ff0000",
+              "orderindex": 0
+            },
+            {
+              "id": "opt-b",
+              "name": "Low",
+              "color": "#00ff00",
+              "orderindex": 1
+            }
+          ]
+        },
+        "value": 0
+      },
+      {
+        "id": "labels",
+        "name": "Labels",
+        "type": "labels",
+        "type_config": {
+          "options": [
+            {
+              "id": "lbl-a",
+              "label": "A",
+              "color": "#ff0000"
+            },
+            {
+              "id": "lbl-b",
+              "label": "B",
+              "color": "#0000ff"
+            }
+          ]
+        },
+        "value": ["lbl-a", "lbl-b"]
+      },
+      {
+        "id": "date",
+        "name": "Renewal",
+        "type": "date",
+        "type_config": {},
+        "value": "1704067200000"
+      },
+      {
+        "id": "text",
+        "name": "Notes",
+        "type": "text",
+        "type_config": {},
+        "value": "Preserved text"
+      },
+      {
+        "id": "formula",
+        "name": "Cost",
+        "type": "formula",
+        "type_config": {},
+        "value": "0.30"
+      },
+      {
+        "id": "check",
+        "name": "Approved",
+        "type": "checkbox",
+        "type_config": {},
+        "value": true
+      }
+    ],
+    "attachments": [
+      {
+        "id": "a1",
+        "title": "notes.txt",
+        "url": "https://attachments.clickup.com/fixture/notes.txt",
+        "mimetype": "text/plain",
+        "date": "1704067200000",
+        "user": {
+          "username": "Uploader"
+        }
+      }
+    ],
+    "dependencies": [
+      {
+        "task_id": "t2",
+        "type": 1
+      }
+    ],
+    "checklists": []
+  },
+  "/task/t2?include_markdown_description=true": {
+    "id": "t2",
+    "name": "Subtask",
+    "status": {
+      "id": "s1",
+      "status": "to do",
+      "type": "open",
+      "color": "#123456",
+      "orderindex": 0
+    },
+    "archived": false,
+    "parent": "t1",
+    "orderindex": "3",
+    "markdown_description": "Child",
+    "description": "Plain fallback",
+    "date_created": "1704067200000",
+    "date_updated": "1704153600000",
+    "due_date": null,
+    "due_date_time": true,
+    "start_date": "1704067200000",
+    "creator": {
+      "id": 7,
+      "username": "Luca",
+      "email": "luca@example.com"
+    },
+    "assignees": [
+      {
+        "id": 8,
+        "username": "Other",
+        "email": "other@example.com"
+      }
+    ],
+    "tags": [
+      {
+        "name": "Imported",
+        "tag_bg": "#123456",
+        "tag_fg": "#ffffff"
+      }
+    ],
+    "custom_fields": [
+      {
+        "id": "money",
+        "name": "Amount",
+        "type": "currency",
+        "type_config": {
+          "currency_type": "EUR",
+          "precision": 2
+        },
+        "value": "0.20"
+      }
+    ],
+    "attachments": [],
+    "dependencies": [
+      {
+        "task_id": "t2",
+        "type": 1
+      }
+    ],
+    "checklists": []
+  },
+  "/task/t3?include_markdown_description=true": {
+    "id": "t3",
+    "name": "Archived completed task",
+    "status": {
+      "id": "s2",
+      "status": "closed",
+      "type": "closed",
+      "color": "#00aa00",
+      "orderindex": 1
+    },
+    "archived": true,
+    "parent": null,
+    "orderindex": "1",
+    "markdown_description": "Archived",
+    "description": "Plain fallback",
+    "date_created": "1704067200000",
+    "date_updated": "1704153600000",
+    "due_date": null,
+    "due_date_time": true,
+    "start_date": "1704067200000",
+    "creator": {
+      "id": 7,
+      "username": "Luca",
+      "email": "luca@example.com"
+    },
+    "assignees": [
+      {
+        "id": 8,
+        "username": "Other",
+        "email": "other@example.com"
+      }
+    ],
+    "tags": [
+      {
+        "name": "Imported",
+        "tag_bg": "#123456",
+        "tag_fg": "#ffffff"
+      }
+    ],
+    "custom_fields": [],
+    "attachments": [],
+    "dependencies": [
+      {
+        "task_id": "t2",
+        "type": 1
+      }
+    ],
+    "checklists": [],
+    "date_closed": "1704153600000"
+  },
+  "/task/t1/comment": {
+    "comments": [
+      {
+        "id": "c1",
+        "comment": [
+          {
+            "text": "Old comment <script>bad</script>"
+          }
+        ],
+        "comment_text": "Old comment <script>bad</script>",
+        "user": {
+          "id": 9,
+          "username": "Historical Author",
+          "email": "author@example.com"
+        },
+        "date": "1704153600000",
+        "resolved": false,
+        "assignee": null,
+        "reactions": []
+      }
+    ]
+  },
+  "/task/t2/comment": {
+    "comments": []
+  },
+  "/task/t3/comment": {
+    "comments": []
+  },
+  "/list/123/view": {
+    "required_views": {
+      "list": {
+        "type": "list",
+        "columns": {
+          "fields": [
+            {
+              "field": "cf_hours",
+              "idx": 3,
+              "width": 150,
+              "hidden": false,
+              "calculation": {
+                "func": "average",
+                "unit": "",
+                "groups": []
+              }
+            },
+            {
+              "field": "assignee",
+              "idx": 0,
+              "width": 180,
+              "hidden": false
+            },
+            {
+              "field": "dueDate",
+              "idx": 1,
+              "width": 110,
+              "hidden": false
+            },
+            {
+              "field": "cf_money",
+              "idx": 2,
+              "width": 120,
+              "hidden": false,
+              "calculation": {
+                "func": "sum"
+              }
+            },
+            {
+              "field": "status",
+              "idx": 4,
+              "hidden": true
+            },
+            {
+              "field": "name",
+              "idx": 5,
+              "hidden": true
+            },
+            {
+              "field": "startDate",
+              "idx": 6,
+              "hidden": true
+            },
+            {
+              "field": "dateCreated",
+              "idx": 7,
+              "hidden": false,
+              "width": 140
+            },
+            {
+              "field": "dateUpdated",
+              "idx": 8,
+              "hidden": true
+            },
+            {
+              "field": "cf_labels",
+              "idx": 9,
+              "hidden": true
+            },
+            {
+              "field": "timeLogged",
+              "idx": 10,
+              "hidden": true
+            },
+            {
+              "field": "priority",
+              "idx": 11,
+              "hidden": false
+            },
+            {
+              "field": "priority",
+              "idx": 12,
+              "hidden": false
+            }
+          ]
+        },
+        "grouping": {
+          "field": "status"
+        }
+      }
+    },
+    "views": [
+      {
+        "type": "list",
+        "columns": {
+          "fields": [
+            {
+              "field": "startDate"
+            }
+          ]
+        }
+      }
+    ],
+    "default_view": "unused"
+  },
+  "/list/124": {
+    "id": "124",
+    "name": "No list view",
+    "statuses": []
+  },
+  "/list/124/field": {
+    "fields": []
+  },
+  "/list/124/view": {
+    "required_views": {
+      "list": null
+    },
+    "views": [
+      {
+        "type": "board"
+      }
+    ]
+  },
+  "/list/124/task?archived=false&include_closed=true&subtasks=true&include_markdown_description=true&page=0": {
+    "tasks": [],
+    "last_page": true
+  },
+  "/list/124/task?archived=true&include_closed=true&subtasks=true&include_markdown_description=true&page=0": {
+    "tasks": [],
+    "last_page": true
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "fields": [
+    {
+      "id": "aaaaaaaa-1111-2222-3333-444444444444",
+      "name": "Cost",
+      "type": "formula",
+      "type_config": {
+        "formula": "CUSTOM_FIELD_b75a15af_219c_4c17_b6ed_d6928c2d72af*CUSTOM_FIELD_bf4ea9d2_d691_4fef_9703_a61ff6183232",
+        "return_types": ["number", "null"],
+        "currency_type": "USD",
+        "precision": 3
+      },
+      "value": "999"
+    },
+    {
+      "id": "bbbbbbbb-1111-2222-3333-444444444444",
+      "name": "Total Cost",
+      "type": "formula",
+      "type_config": {
+        "formula": "CUSTOM_FIELD_aaaaaaaa_1111_2222_3333_444444444444 + 10"
+      },
+      "value": "1000"
+    },
+    {
+      "id": "b75a15af-219c-4c17-b6ed-d6928c2d72af",
+      "name": "Executed Hours",
+      "type": "number",
+      "value": "8.1"
+    },
+    {
+      "id": "bf4ea9d2-d691-4fef-9703-a61ff6183232",
+      "name": "Hourly Rate",
+      "type": "currency",
+      "type_config": { "currency_type": "USD" },
+      "value": "35.33"
+    }
+  ],
+  "statuses": [
+    { "id": "paid", "status": "Paid", "type": "closed", "orderindex": 3 },
+    { "id": "done", "status": "Done", "type": "closed", "orderindex": 2 },
+    { "id": "testing", "status": "Testing", "type": "custom", "orderindex": 1 },
+    { "id": "doing", "status": "Doing", "type": "custom", "orderindex": 0 }
+  ]
+}

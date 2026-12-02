@@ -1,0 +1,413 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.205 0.006 285);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.205 0.006 285);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.205 0.006 285);
+  --primary: oklch(0.511 0.23 277);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.967 0.002 286);
+  --secondary-foreground: oklch(0.21 0.006 285);
+  --muted: oklch(0.967 0.002 286);
+  --muted-foreground: oklch(0.552 0.014 286);
+  --accent: oklch(0.955 0.004 286);
+  --accent-foreground: oklch(0.21 0.006 285);
+  --destructive: oklch(0.577 0.245 27.3);
+  --border: oklch(0.92 0.004 286);
+  --input: oklch(0.92 0.004 286);
+  --ring: oklch(0.585 0.2 277);
+  --sidebar: oklch(0.982 0.002 286);
+  --sidebar-foreground: oklch(0.3 0.008 285);
+  --sidebar-primary: oklch(0.511 0.23 277);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.94 0.005 286);
+  --sidebar-accent-foreground: oklch(0.21 0.006 285);
+  --sidebar-border: oklch(0.92 0.004 286);
+  --sidebar-ring: oklch(0.585 0.2 277);
+}
+
+.dark {
+  --background: oklch(0.17 0.004 286);
+  --foreground: oklch(0.93 0.003 286);
+  --card: oklch(0.2 0.005 286);
+  --card-foreground: oklch(0.93 0.003 286);
+  --popover: oklch(0.215 0.006 286);
+  --popover-foreground: oklch(0.93 0.003 286);
+  --primary: oklch(0.673 0.182 277);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.255 0.006 286);
+  --secondary-foreground: oklch(0.93 0.003 286);
+  --muted: oklch(0.245 0.006 286);
+  --muted-foreground: oklch(0.66 0.012 286);
+  --accent: oklch(0.26 0.007 286);
+  --accent-foreground: oklch(0.95 0.003 286);
+  --destructive: oklch(0.704 0.191 22.2);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.673 0.182 277);
+  --sidebar: oklch(0.155 0.004 286);
+  --sidebar-foreground: oklch(0.84 0.005 286);
+  --sidebar-primary: oklch(0.673 0.182 277);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.235 0.006 286);
+  --sidebar-accent-foreground: oklch(0.96 0.003 286);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: oklch(0.673 0.182 277);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-background text-foreground text-sm;
+  }
+}
+
+/* Rich text rendered from sanitized Tiptap HTML. */
+.rich-text {
+  @apply text-sm leading-relaxed;
+}
+.rich-text :where(p) {
+  @apply my-1.5;
+}
+.rich-text :where(h1) {
+  @apply mt-4 mb-2 text-xl font-semibold;
+}
+.rich-text :where(h2) {
+  @apply mt-3 mb-1.5 text-lg font-semibold;
+}
+.rich-text :where(h3) {
+  @apply mt-3 mb-1 text-base font-semibold;
+}
+.rich-text :where(ul:not([data-type='taskList'])) {
+  @apply my-1.5 list-disc pl-5;
+}
+.rich-text :where(ol) {
+  @apply my-1.5 list-decimal pl-5;
+}
+.rich-text :where(blockquote) {
+  @apply text-muted-foreground my-2 border-l-2 pl-3;
+}
+.rich-text :where(code) {
+  @apply bg-muted rounded px-1 py-0.5 font-mono text-[0.85em];
+}
+.rich-text :where(pre) {
+  @apply bg-muted my-2 overflow-x-auto rounded-md p-3 font-mono text-xs;
+}
+.rich-text :where(pre code) {
+  @apply bg-transparent p-0;
+}
+.rich-text :where(a) {
+  @apply text-primary underline underline-offset-2;
+}
+.rich-text :where(hr) {
+  @apply my-3;
+}
+.rich-text ul[data-type='taskList'] {
+  @apply my-1.5 list-none pl-0;
+}
+.rich-text ul[data-type='taskList'] li {
+  @apply flex items-start gap-2;
+}
+.rich-text ul[data-type='taskList'] li > label {
+  @apply mt-[0.3rem] select-none;
+}
+.rich-text ul[data-type='taskList'] li > div {
+  @apply flex-1;
+}
+.rich-text ul[data-type='taskList'] li[data-checked='true'] > div {
+  @apply text-muted-foreground line-through;
+}
+.rich-text .is-editor-empty:first-child::before {
+  @apply text-muted-foreground pointer-events-none float-left h-0;
+  content: attr(data-placeholder);
+}
+.ProseMirror {
+  @apply outline-none;
+}
+
+.compact-select {
+  @apply h-8 min-w-0 rounded border border-input bg-background px-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50;
+}
+.task-table button:focus-visible {
+  @apply outline-2 outline-offset-1 outline-ring;
+}
+.task-table .gutter-control {
+  opacity: 0;
+}
+.task-table tr:hover .gutter-control,
+.task-table tr:focus-within .gutter-control,
+.task-table[data-selection-active='true'] .gutter-control {
+  opacity: 1;
+}
+.task-row {
+  height: 40px;
+}
+.description-editor .tiptap:empty::before {
+  content: attr(data-placeholder);
+  @apply pointer-events-none text-muted-foreground;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.task-table .compact-select {
+  border-color: transparent;
+  background: transparent;
+}
+.task-table .compact-select:hover {
+  background: var(--accent);
+}
+
+/* Touch layout is deliberately separate from the compact desktop table. */
+@media (max-width: 767px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  main,
+  section {
+    min-width: 0;
+  }
+  [data-slot='sidebar-inset'] {
+    width: 100%;
+    max-width: 100vw;
+  }
+  [data-slot='button'],
+  button:not([role='checkbox'], [role='switch']),
+  select,
+  input:not([type='checkbox']),
+  [role='menuitem'],
+  [cmdk-item] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  [data-slot='button'][data-size^='icon'],
+  [data-slot='sidebar-trigger'] {
+    min-width: 44px;
+  }
+  [role='checkbox'],
+  input[type='checkbox'] {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  [data-slot='dialog-content'] {
+    max-height: 90dvh;
+    overflow-y: auto;
+    width: calc(100vw - 24px);
+  }
+  [data-slot='popover-content'] {
+    max-width: calc(100vw - 24px);
+    max-height: 85dvh;
+    overflow-y: auto;
+  }
+  [data-slot='sheet-content'] {
+    max-width: 100vw;
+  }
+  .bulk-toolbar {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: 0;
+    border-radius: 0;
+    max-height: 34dvh;
+    overflow-y: auto;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .ProseMirror {
+    overflow-wrap: anywhere;
+  }
+  .ProseMirror img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 10px;
+  line-height: 16px;
+}
+
+@media (max-width: 767px) {
+  [data-slot='dialog-content'].task-modal {
+    width: 100vw;
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .task-workspace-panels {
+    display: block;
+    overflow-y: auto;
+  }
+  .task-workspace-main {
+    overflow: visible;
+  }
+  .task-workspace > div:first-child nav {
+    display: none;
+  }
+  .task-timeline {
+    min-height: 600px;
+    height: auto;
+  }
+  .timeline-entries {
+    overflow: visible;
+  }
+  .comment-composer {
+    max-height: none;
+  }
+}
+
+.task-table .date-cell-icon {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .inline-tags svg {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-slot='sidebar-inset'] > main.min-w-0 {
+    padding: 16px 12px;
+  }
+  main > nav {
+    margin-bottom: 12px;
+  }
+  [role='toolbar'][aria-label] {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 767px) {
+  [role='toolbar'] [data-slot='button'],
+  [data-testid='mobile-task-list'] [data-slot='select-trigger'] {
+    min-height: 36px;
+    min-width: 36px;
+    height: 36px;
+  }
+  [data-testid='selected-tags'] .tag-pill {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  [role='toolbar'] button {
+    min-height: 36px;
+    min-width: 36px;
+    height: 36px;
+  }
+  [data-testid='mobile-task-list'] .compact-select {
+    border-radius: 999px;
+    border-color: transparent;
+  }
+}
+
+.tag-pill button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 16px;
+  min-width: 16px;
+  height: 16px;
+  width: 16px;
+}
+@media (max-width: 767px) {
+  [role='checkbox'] {
+    min-width: 16px;
+    min-height: 16px;
+    width: 16px;
+    height: 16px;
+  }
+  [data-slot='sheet-content'] label:has([role='checkbox']) {
+    min-height: 36px;
+  }
+}
+
+/* Status chips retain the shared compact geometry on every viewport. */
+button[data-testid='task-status-chip'] {
+  min-height: 24px;
+  height: 24px;
+  min-width: 0;
+  border-radius: 4px;
+}
+
+.rich-text img {
+  @apply my-3 h-auto max-w-full rounded-lg;
+}
+.rich-text [data-upload-placeholder] {
+  @apply my-3 block animate-pulse rounded-lg border border-dashed bg-muted p-6 text-sm text-muted-foreground;
+}

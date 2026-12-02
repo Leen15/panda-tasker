@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // Lets the shadcn CLI, run from the repository root, resolve frontend aliases.
+    "baseUrl": ".",
+    "paths": { "@/*": ["frontend/src/*"] }
+  },
+  "include": ["src/**/*"]
+}

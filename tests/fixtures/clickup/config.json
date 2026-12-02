@@ -1,0 +1,13 @@
+{
+  "workspaceId": "1",
+  "subtasks": "flatten",
+  "lists": [
+    {
+      "sourceListId": "123",
+      "project": { "key": "fixture-project", "name": "ClickUp fixture project" },
+      "list": { "key": "activities", "name": "Attività" },
+      "statusMapping": { "to do": { "name": "Da fare" } },
+      "fieldMapping": { "formula": { "name": "Cost snapshot" } }
+    }
+  ]
+}
