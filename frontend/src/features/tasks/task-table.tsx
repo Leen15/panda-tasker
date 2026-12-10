@@ -18,6 +18,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from 'react';
 import {
@@ -600,17 +601,51 @@ export function TaskTable({
         }}
       />
     );
+  const taskDragProps = {
+    accessibility: dragAccessibility(),
+    sensors,
+    collisionDetection: (args) => {
+      const activeTask = tasks.find((task) => task.id === args.active.id);
+      return TASK_COLLISIONS({
+        ...args,
+        droppableContainers: args.droppableContainers.filter((container) => {
+          const target = tasks.find((task) => task.id === container.id);
+          return target ? target.parentId === activeTask?.parentId : !activeTask?.parentId;
+        }),
+      });
+    },
+    onDragStart: ({ active }) => {
+      const task = tasks.find((row) => row.id === active.id);
+      setDragCount(task ? dragTasks(task).length : 0);
+    },
+    onDragCancel: () => setDragCount(0),
+    onDragEnd: dragEnd,
+  } satisfies ComponentProps<typeof DndContext>;
+  const dragOverlay = (
+    <DragOverlay dropAnimation={null}>
+      {dragCount > 0 && (
+        <div role="status" className="rounded-md border bg-background px-3 py-2 text-sm shadow-lg">
+          {t(dragCount === 1 ? 'dragTaskOne' : 'dragTaskCount', { count: dragCount })}
+        </div>
+      )}
+    </DragOverlay>
+  );
   if (isMobile)
     return (
       <SubtaskTreeContext.Provider value={tree}>
-        <MobileTaskList
-          list={list}
-          result={result.data}
-          fields={fields}
-          tags={tags}
-          isSorted={!!query.sort?.length}
-          isGrouped={isGrouped}
-        />
+        <DndContext {...taskDragProps}>
+          {dragOverlay}
+          <MobileTaskList
+            list={list}
+            result={result.data}
+            fields={fields}
+            tags={tags}
+            isSorted={!!query.sort?.length}
+            isGrouped={isGrouped}
+            canDrag={canDrag}
+            isDragSaving={isTaskSaving}
+          />
+        </DndContext>
       </SubtaskTreeContext.Provider>
     );
   return (
@@ -625,38 +660,8 @@ export function TaskTable({
         )}
         {visibleColumns.length > 0 && (
           <CellEnvironmentContext.Provider value={cellEnvironment}>
-            <DndContext
-              accessibility={dragAccessibility()}
-              sensors={sensors}
-              collisionDetection={(args) => {
-                const activeTask = tasks.find((task) => task.id === args.active.id);
-                return TASK_COLLISIONS({
-                  ...args,
-                  droppableContainers: args.droppableContainers.filter((container) => {
-                    const target = tasks.find((task) => task.id === container.id);
-                    return target
-                      ? target.parentId === activeTask?.parentId
-                      : !activeTask?.parentId;
-                  }),
-                });
-              }}
-              onDragStart={({ active }) => {
-                const task = tasks.find((row) => row.id === active.id);
-                setDragCount(task ? dragTasks(task).length : 0);
-              }}
-              onDragCancel={() => setDragCount(0)}
-              onDragEnd={dragEnd}
-            >
-              <DragOverlay dropAnimation={null}>
-                {dragCount > 0 && (
-                  <div
-                    role="status"
-                    className="rounded-md border bg-background px-3 py-2 text-sm shadow-lg"
-                  >
-                    {t(dragCount === 1 ? 'dragTaskOne' : 'dragTaskCount', { count: dragCount })}
-                  </div>
-                )}
-              </DragOverlay>
+            <DndContext {...taskDragProps}>
+              {dragOverlay}
               <div ref={containerRef} className="overflow-x-auto rounded-md border">
                 <div
                   className="relative"

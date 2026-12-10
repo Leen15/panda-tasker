@@ -142,3 +142,116 @@ test('M6 mobile: grouped cards, full-screen task, add, selection/bulk and PWA sh
       expect((await request.post(`/api/projects/${projectId}/archive`)).ok()).toBeTruthy();
   }
 });
+
+test('mobile touch reorders one or several tasks and swipes still scroll the list', async ({
+  page,
+  request,
+}) => {
+  const post = async <T>(path: string, data: unknown): Promise<T> => {
+    const response = await request.post(`/api${path}`, { data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return response.json() as Promise<T>;
+  };
+  const project = await post<Project>('/projects', { name: `E2E Mobile drag ${Date.now()}` });
+  try {
+    const list = await post<TaskList>('/lists', { projectId: project.id, name: 'Touch order' });
+    const tasks: TaskDetail[] = [];
+    for (let index = 1; index <= 16; index++) {
+      tasks.push(
+        await post<TaskDetail>('/tasks', {
+          listId: list.id,
+          title:
+            index === 5
+              ? 'Touch task with a title long enough to wrap across two lines on a phone'
+              : `Touch task ${index}`,
+          statusId: list.statuses[0].id,
+        })
+      );
+    }
+    const [a, b, c, d, ...rest] = tasks;
+    const mobileList = page.getByTestId('mobile-task-list');
+    const order = () =>
+      mobileList
+        .locator('li[data-task-id]')
+        .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-task-id')));
+    await page.goto(`/projects/${project.id}/lists/${list.id}`);
+    await expect.poll(order).toEqual(tasks.map((task) => task.id));
+
+    const touch = await page.context().newCDPSession(page);
+    const swipe = async (x: number, fromY: number, toY: number) => {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y: fromY }],
+      });
+      for (let step = 1; step <= 12; step++) {
+        await touch.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x, y: fromY + ((toY - fromY) * step) / 12 }],
+        });
+      }
+    };
+    const endTouch = () =>
+      touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const handle = (task: TaskDetail) =>
+      mobileList.getByRole('button', { name: `Drag ${task.title}`, exact: true });
+    const drag = async (task: TaskDetail, target: TaskDetail, count: number, path: string) => {
+      await expect(handle(task)).toBeEnabled();
+      const from = (await handle(task).boundingBox())!;
+      const to = (await mobileList.locator(`li[data-task-id="${target.id}"]`).boundingBox())!;
+      await swipe(from.x + from.width / 2, from.y + from.height / 2, to.y + to.height / 2);
+      await expect(
+        page.getByText(count === 1 ? 'Moving 1 task' : `Moving ${count} tasks`, { exact: true })
+      ).toBeVisible();
+      const saved = page.waitForResponse(
+        (response) => response.url().endsWith(path) && response.request().method() === 'POST'
+      );
+      await endTouch();
+      expect((await saved).ok()).toBeTruthy();
+    };
+
+    const row = (task: TaskDetail) => mobileList.locator(`li[data-task-id="${task.id}"]`);
+    const completion = (task: TaskDetail) =>
+      row(task).getByRole('button', { name: 'Mark as done', exact: true });
+    const expectGripAligned = async (task: TaskDetail) => {
+      const icon = (await handle(task).locator('svg').boundingBox())!;
+      const chip = (await row(task).getByTestId('task-status-chip').boundingBox())!;
+      expect(icon.y + icon.height / 2).toBeCloseTo(chip.y + chip.height / 2);
+    };
+    const grip = (await handle(a).boundingBox())!;
+    const circle = (await completion(a).boundingBox())!;
+    expect(grip.x).toBe(circle.x);
+    expect(grip.width).toBe(circle.width);
+    expect(grip.y).toBeGreaterThanOrEqual(circle.y + circle.height);
+    await expectGripAligned(a);
+    await expectGripAligned(rest[0]);
+
+    await drag(a, c, 1, `/api/tasks/${a.id}/move`);
+    await expect.poll(order).toEqual([b, c, a, d, ...rest].map((task) => task.id));
+    await mobileList.getByRole('button', { name: 'Select', exact: true }).tap();
+    for (const task of [a, b]) {
+      const checkbox = mobileList.getByRole('checkbox', {
+        name: `Select ${task.title}`,
+        exact: true,
+      });
+      const checkboxBox = (await checkbox.boundingBox())!;
+      const circleBox = (await completion(task).boundingBox())!;
+      expect(checkboxBox.y + checkboxBox.height / 2).toBe(circleBox.y + circleBox.height / 2);
+      await checkbox.tap();
+      await expect(checkbox).toBeChecked();
+      await expectGripAligned(task);
+    }
+    await drag(b, d, 2, '/api/tasks/bulk');
+    const expected = [c, d, b, a, ...rest].map((task) => task.id);
+    await page.reload();
+    await expect.poll(order).toEqual(expected);
+
+    const rowTitle = mobileList.getByRole('button', { name: a.title, exact: true });
+    const before = (await rowTitle.boundingBox())!;
+    await swipe(before.x + before.width / 2, before.y + before.height / 2, before.y - 150);
+    await endTouch();
+    await expect.poll(async () => (await rowTitle.boundingBox())!.y).toBeLessThan(before.y - 50);
+    await expect.poll(order).toEqual(expected);
+  } finally {
+    expect((await request.post(`/api/projects/${project.id}/archive`)).ok()).toBeTruthy();
+  }
+});

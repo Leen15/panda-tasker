@@ -7,11 +7,13 @@ import {
   SubtaskInlineAdd,
   SubtaskToggle,
 } from './subtask-tree';
-import { Fragment } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
+import { useDroppable } from '@dnd-kit/core';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
-import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { ChevronDown, ListChecks, CalendarDays } from 'lucide-react';
+import { ChevronDown, ListChecks, CalendarDays, GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CompactAddTask } from './compact-add-task';
@@ -118,6 +120,107 @@ function fieldSummary(task: Task, field: CustomField) {
     return field.config.options?.find((option) => option.id === value)?.name ?? null;
   return String(value);
 }
+function MobileStatusHeader({ id, children }: { id: string; children: ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `group:${id}` });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`sticky top-0 z-10 flex h-10 min-w-0 items-center gap-2 border-y px-1 ${isOver ? 'bg-accent' : 'bg-background'}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function MobileSortableList({ tasks, children }: { tasks: Task[]; children: ReactNode }) {
+  return (
+    <SortableContext items={tasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
+      <ul className="divide-y">{children}</ul>
+    </SortableContext>
+  );
+}
+
+function MobileTaskRow({
+  task,
+  list,
+  isSelecting,
+  disabled,
+  dragDisabled,
+  onOpen,
+  children,
+}: {
+  task: Task;
+  list: TaskList;
+  isSelecting: boolean;
+  disabled: boolean;
+  dragDisabled: boolean;
+  onOpen: () => void;
+  children: (dragHandle: ReactNode) => ReactNode;
+}) {
+  const tree = useSubtaskContext();
+  const selection = useSelection();
+  const nested = tree?.isNested(task) ?? false;
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: task.id, disabled: dragDisabled });
+  return (
+    <li
+      ref={setNodeRef}
+      data-task-id={task.id}
+      data-parent-id={nested ? task.parentId : undefined}
+      style={{
+        paddingLeft: nested ? 32 : 0,
+        transform: CSS.Transform.toString(transform),
+        transition,
+      }}
+      onClick={(event) => {
+        if (
+          !(event.target instanceof Element) ||
+          !event.currentTarget.contains(event.target) ||
+          event.target.closest('button, input, [role="checkbox"], [role="menuitem"]')
+        )
+          return;
+        onOpen();
+      }}
+      className={`group/row relative flex min-w-0 gap-1 py-2 ${isDragging ? 'bg-accent opacity-70' : selection.selected[task.id] ? 'bg-accent/40' : ''}`}
+    >
+      {isSelecting && (
+        <div className="flex h-11 shrink-0 items-center">
+          <Checkbox
+            aria-label={t('m197', { v0: task.title })}
+            checked={!!selection.selected[task.id]}
+            disabled={disabled}
+            onCheckedChange={(checked) => selection.toggle([task], checked === true)}
+          />
+        </div>
+      )}
+      <div className={isSelecting ? 'w-5 shrink-0' : 'absolute top-2 -left-3 z-10 w-5'}>
+        <SubtaskToggle task={task} />
+      </div>
+      <TaskStatusToggle task={task} list={list} disabled={disabled} />
+      {children(
+        <button
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          type="button"
+          disabled={dragDisabled}
+          aria-label={t('m325', { v0: task.title })}
+          className="absolute top-0 right-full mr-1 flex h-9 w-11 min-h-9! touch-none items-start justify-center rounded text-muted-foreground active:bg-accent disabled:touch-auto disabled:opacity-40"
+        >
+          <GripVertical className="mt-1.5 size-4" />
+        </button>
+      )}
+    </li>
+  );
+}
+
 export function MobileTaskList({
   list,
   result,
@@ -125,6 +228,8 @@ export function MobileTaskList({
   tags,
   isSorted,
   isGrouped,
+  canDrag,
+  isDragSaving,
 }: {
   list: TaskList;
   result: TaskQueryResult;
@@ -132,6 +237,8 @@ export function MobileTaskList({
   tags: Tag[];
   isSorted: boolean;
   isGrouped: boolean;
+  canDrag: (task: Task) => boolean;
+  isDragSaving: boolean;
 }) {
   const navigate = useNavigate();
   const tree = useSubtaskContext();
@@ -178,7 +285,7 @@ export function MobileTaskList({
             className="min-w-0 border-b"
           >
             {status && (
-              <div className="sticky top-0 z-10 flex h-10 min-w-0 items-center gap-2 border-y bg-background px-1">
+              <MobileStatusHeader id={status.id}>
                 {isSelecting && (
                   <Checkbox
                     aria-label={t('m196', { v0: status.name })}
@@ -220,11 +327,11 @@ export function MobileTaskList({
                   fields={fields}
                   label={t('m201', { v0: status.name })}
                 />
-              </div>
+              </MobileStatusHeader>
             )}
             {!isCollapsed && (
               <>
-                <ul className="divide-y">
+                <MobileSortableList tasks={tasks}>
                   {tasks.map((task) => {
                     const currentStatus = list.statuses.find(
                       (candidate) => candidate.id === task.statusId
@@ -241,116 +348,107 @@ export function MobileTaskList({
                       .slice(0, 2);
                     return (
                       <Fragment key={task.id}>
-                        <li
-                          data-task-id={task.id}
-                          data-parent-id={tree?.isNested(task) ? task.parentId : undefined}
-                          style={{ paddingLeft: tree?.isNested(task) ? 32 : 0 }}
-                          onClick={(event) => {
-                            if (
-                              !(event.target instanceof Element) ||
-                              !event.currentTarget.contains(event.target) ||
-                              event.target.closest(
-                                'button, input, [role="checkbox"], [role="menuitem"]'
-                              )
-                            )
-                              return;
-                            void navigate({ to: '/tasks/$taskId', params: { taskId: task.id } });
-                          }}
-                          className={`group/row relative flex min-w-0 gap-1 py-2 ${selection.selected[task.id] ? 'bg-accent/40' : ''}`}
+                        <MobileTaskRow
+                          task={task}
+                          list={list}
+                          isSelecting={isSelecting}
+                          disabled={disabled}
+                          dragDisabled={isSorted || disabled || isDragSaving || !canDrag(task)}
+                          onOpen={() =>
+                            void navigate({ to: '/tasks/$taskId', params: { taskId: task.id } })
+                          }
                         >
-                          {isSelecting && (
-                            <Checkbox
-                              className="mt-2"
-                              aria-label={t('m197', { v0: task.title })}
-                              checked={!!selection.selected[task.id]}
-                              disabled={disabled}
-                              onCheckedChange={(checked) =>
-                                selection.toggle([task], checked === true)
-                              }
-                            />
+                          {(dragHandle) => (
+                            <>
+                              <div className="min-w-0 flex-1">
+                                <ParentBreadcrumb task={task} />
+                                <div className="flex min-w-0 items-start gap-1">
+                                  <button
+                                    className="min-w-0 py-1 text-left text-[13px] font-medium"
+                                    onClick={() =>
+                                      void navigate({
+                                        to: '/tasks/$taskId',
+                                        params: { taskId: task.id },
+                                      })
+                                    }
+                                  >
+                                    <span className="line-clamp-2 break-words">{task.title}</span>
+                                  </button>
+                                  <TaskIndicators task={task} />
+                                  <SubtaskCount task={task} />
+                                  <TagCombobox
+                                    compact
+                                    task={task}
+                                    projectId={list.projectId}
+                                    tags={tags}
+                                    disabled={disabled}
+                                  />
+                                </div>
+                                <div className="relative">
+                                  {dragHandle}
+                                  <div className="flex h-7 min-w-0 items-center gap-2 overflow-hidden text-[10px] text-muted-foreground">
+                                    <StatusChip
+                                      task={task}
+                                      list={list}
+                                      disabled={disabled}
+                                      onSave={(changes) =>
+                                        actions.mutateAsync({
+                                          type: 'update',
+                                          id: task.id,
+                                          changes,
+                                        })
+                                      }
+                                    />
+                                    <AssigneeCombobox
+                                      compact
+                                      task={task}
+                                      projectId={list.projectId}
+                                      disabled={disabled}
+                                      onSave={(changes) =>
+                                        actions.mutateAsync({
+                                          type: 'update',
+                                          id: task.id,
+                                          changes,
+                                        })
+                                      }
+                                    />
+                                    {task.dueDate && (
+                                      <span
+                                        aria-label={t('m200', { v0: task.title })}
+                                        className={`flex shrink-0 items-center gap-1 ${currentStatus.category !== 'completed' && task.dueDate < todayKey ? 'text-destructive' : task.dueDate === todayKey ? 'text-amber-500' : ''}`}
+                                      >
+                                        <CalendarDays className="size-3" />
+                                        {formatDate(task.dueDate)}
+                                      </span>
+                                    )}
+                                    {summary.map(({ field, value }) => (
+                                      <span
+                                        key={field.id}
+                                        title={`${field.name}: ${value}`}
+                                        className="min-w-0 truncate tabular-nums"
+                                        data-testid="mobile-field-summary"
+                                      >
+                                        {value}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                              <TaskRowMenu
+                                statuses={list.statuses}
+                                task={task}
+                                disabled={disabled}
+                                reorderTasks={
+                                  isSorted
+                                    ? undefined
+                                    : tasks.filter(
+                                        (candidate) => candidate.parentId === task.parentId
+                                      )
+                                }
+                              />
+                            </>
                           )}
-                          <div
-                            className={
-                              isSelecting ? 'w-5 shrink-0' : 'absolute top-2 -left-3 z-10 w-5'
-                            }
-                          >
-                            <SubtaskToggle task={task} />
-                          </div>
-                          <TaskStatusToggle task={task} list={list} disabled={disabled} />
-                          <div className="min-w-0 flex-1">
-                            <ParentBreadcrumb task={task} />
-                            <div className="flex min-w-0 items-start gap-1">
-                              <button
-                                className="min-w-0 py-1 text-left text-[13px] font-medium"
-                                onClick={() =>
-                                  void navigate({
-                                    to: '/tasks/$taskId',
-                                    params: { taskId: task.id },
-                                  })
-                                }
-                              >
-                                <span className="line-clamp-2 break-words">{task.title}</span>
-                              </button>
-                              <TaskIndicators task={task} />
-                              <SubtaskCount task={task} />
-                              <TagCombobox
-                                compact
-                                task={task}
-                                projectId={list.projectId}
-                                tags={tags}
-                                disabled={disabled}
-                              />
-                            </div>
-                            <div className="flex h-7 min-w-0 items-center gap-2 overflow-hidden text-[10px] text-muted-foreground">
-                              <StatusChip
-                                task={task}
-                                list={list}
-                                disabled={disabled}
-                                onSave={(changes) =>
-                                  actions.mutateAsync({ type: 'update', id: task.id, changes })
-                                }
-                              />
-                              <AssigneeCombobox
-                                compact
-                                task={task}
-                                projectId={list.projectId}
-                                disabled={disabled}
-                                onSave={(changes) =>
-                                  actions.mutateAsync({ type: 'update', id: task.id, changes })
-                                }
-                              />
-                              {task.dueDate && (
-                                <span
-                                  aria-label={t('m200', { v0: task.title })}
-                                  className={`flex shrink-0 items-center gap-1 ${currentStatus.category !== 'completed' && task.dueDate < todayKey ? 'text-destructive' : task.dueDate === todayKey ? 'text-amber-500' : ''}`}
-                                >
-                                  <CalendarDays className="size-3" />
-                                  {formatDate(task.dueDate)}
-                                </span>
-                              )}
-                              {summary.map(({ field, value }) => (
-                                <span
-                                  key={field.id}
-                                  title={`${field.name}: ${value}`}
-                                  className="min-w-0 truncate tabular-nums"
-                                  data-testid="mobile-field-summary"
-                                >
-                                  {value}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                          <TaskRowMenu
-                            statuses={list.statuses}
-                            task={task}
-                            disabled={disabled}
-                            reorderTasks={
-                              isSorted
-                                ? undefined
-                                : tasks.filter((candidate) => candidate.parentId === task.parentId)
-                            }
-                          />
-                        </li>
+                        </MobileTaskRow>
                         {tree?.adding === task.id && (
                           <li>
                             <SubtaskInlineAdd parent={task} />
@@ -359,7 +457,7 @@ export function MobileTaskList({
                       </Fragment>
                     );
                   })}
-                </ul>
+                </MobileSortableList>
                 {createStatus && (
                   <CompactAddTask
                     disabled={disabled}
