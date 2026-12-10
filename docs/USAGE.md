@@ -19,6 +19,10 @@ Expand a task to its full page to get a direct link you can share with people wh
 4. Select rows with checkboxes or Shift-click to select a range. Bulk actions support up to 500 tasks in one project. For a status update spanning several lists, choose a status for each list. To move tasks, choose the destination list and status.
 
 Drag rows when using manual order. If dragging is unavailable, clear column sorting.
+On mobile, drag a task by the grip below its completion button. Swipe anywhere else on the row to scroll.
+To move several tasks together, tap **Select**, check the tasks you want to move,
+then drag the grip of one of the checked tasks. Subtasks can be dragged together
+when they share the same parent.
 
 ## Calculate a list total
 
