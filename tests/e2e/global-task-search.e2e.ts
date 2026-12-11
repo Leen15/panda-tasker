@@ -187,7 +187,11 @@ for (const source of ['description', 'comment'] as const) {
         await page.getByRole('textbox', { name: 'Edit comment', exact: true }).fill('QA updated.');
         await page.getByRole('button', { name: 'Save comment', exact: true }).click();
       } else {
-        await (await editDescription(page)).fill('QA updated.');
+        const editor = await editDescription(page);
+        await expect(editor).toBeFocused();
+        await editor.press('ControlOrMeta+a');
+        await page.keyboard.insertText('QA updated.');
+        await expect(editor).toHaveText('QA updated.');
       }
 
       const reopenedSearch = page.waitForResponse(
