@@ -5,7 +5,7 @@ import { Activity, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
-import { keys } from '@/lib/query-client';
+import { keys, refreshTaskSearch } from '@/lib/query-client';
 import type { TaskComment, TaskDetail } from '@/lib/types';
 import { QueryError, Loading } from '../shared/feedback';
 import { timestamp, useRefreshTask } from './detail-cache';
@@ -184,6 +184,7 @@ export function TaskTimeline({ task }: { task: TaskDetail }) {
       if (action.type === 'delete') await api.deleteComment(action.id);
       else if (action.type === 'update') await api.updateComment(action.id!, action.body);
       else await api.createComment(task.id, action.body);
+      void refreshTaskSearch(client);
       await client.invalidateQueries({ queryKey: keys.comments(task.id) });
       await refresh();
     },

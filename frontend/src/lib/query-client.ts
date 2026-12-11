@@ -28,3 +28,10 @@ export const keys = {
   fields: (id: string) => ['fields', id] as const,
   tags: (id: string) => ['tags', id] as const,
 };
+
+export async function refreshTaskSearch(client: QueryClient) {
+  const filters = { queryKey: keys.taskSearch };
+  // A search started before the write may still be fetching its first page.
+  await client.cancelQueries(filters);
+  await client.invalidateQueries(filters);
+}

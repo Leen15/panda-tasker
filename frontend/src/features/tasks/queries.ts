@@ -2,7 +2,7 @@ import { t } from '@/lib/i18n';
 import { acquireMutationLock } from '@/lib/mutation-lock';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { keys, showError } from '@/lib/query-client';
+import { keys, refreshTaskSearch, showError } from '@/lib/query-client';
 import { byPosition } from '@/lib/format';
 import type { Anchor, TaskChanges, TaskQueryResult, TaskDetail, TaskQuery } from '@/lib/types';
 
@@ -191,6 +191,7 @@ export function useTaskActions(listId: string) {
       });
     },
     onSuccess: async (task, action, context) => {
+      void refreshTaskSearch(client);
       if ('tasks' in task) {
         const saved = new Map(task.tasks.map((row) => [row.id, row]));
         client.setQueriesData<TaskQueryResult>({ queryKey: keys.tasks(listId) }, (result) =>

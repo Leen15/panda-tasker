@@ -221,7 +221,7 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
             }}
           />
         </div>
-        <div className="grid min-h-0 flex-1 sm:h-[24rem] sm:flex-none sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="grid min-h-0 flex-1 sm:h-[24rem] sm:flex-initial sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
           <div className="flex min-h-0 min-w-0 flex-col">
             <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-xs">
               <span aria-live="polite" className="font-medium">

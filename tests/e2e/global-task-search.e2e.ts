@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
+import { editDescription, expect, test } from './ui';
 
 async function create(request: APIRequestContext, path: string, data: object) {
   const response = await request.post(`/api${path}`, { data });
@@ -86,5 +87,102 @@ test('global search previews results and returns to the same selection and scrol
   } finally {
     await request.post(`/api/projects/${project.id}/archive`);
     await request.post(`/api/projects/${other.id}/archive`);
+  }
+});
+
+for (const source of ['description', 'comment'] as const) {
+  test(`search refreshes after a pending ${source} save completes`, async ({ page, request }) => {
+    const term = `pending-${source}-${Date.now()}`;
+    const project = await create(request, '/projects', { name: 'Search refresh' });
+    const save = Promise.withResolvers<void>();
+    try {
+      const list = await create(request, '/lists', { projectId: project.id, name: 'Planning' });
+      const task = await create(request, '/tasks', {
+        listId: list.id,
+        title: 'Review QA notes',
+        ...(source === 'description' && { description: `<p>QA confirmed ${term}.</p>` }),
+      });
+      const comment =
+        source === 'comment'
+          ? await create(request, `/tasks/${task.id}/comments`, {
+              body: `<p>QA confirmed ${term}.</p>`,
+            })
+          : undefined;
+      const started = Promise.withResolvers<void>();
+      const savePath = comment ? `/api/comments/${comment.id}` : `/api/tasks/${task.id}`;
+      await page.route(`**${savePath}`, async (route) => {
+        if (route.request().method() === 'PATCH') {
+          started.resolve();
+          await save.promise;
+        }
+        await route.continue();
+      });
+
+      await page.goto(`/projects/${project.id}/lists/${list.id}`);
+      await page.getByRole('button', { name: 'Search tasks', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Search tasks' });
+      const field = dialog.getByRole('combobox', { name: 'Search tasks' });
+      await expect(field).toBeFocused();
+      await field.fill(term);
+      const result = dialog.getByRole('option', { name: /Review QA notes/ });
+      await expect(result).toBeVisible();
+      await result.click();
+      if (comment) {
+        await page.getByRole('button', { name: 'Edit comment', exact: true }).click();
+        await page.getByRole('textbox', { name: 'Edit comment', exact: true }).fill('QA updated.');
+        await page.getByRole('button', { name: 'Save comment', exact: true }).click();
+      } else {
+        await (await editDescription(page)).fill('QA updated.');
+      }
+
+      const reopenedSearch = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/api/tasks/search'
+      );
+      await page.getByRole('button', { name: 'Back to results', exact: true }).click();
+      await started.promise;
+      await (await reopenedSearch).finished();
+      await expect(result).toBeVisible();
+      const saved = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'PATCH' && new URL(response.url()).pathname === savePath
+      );
+      save.resolve();
+      expect((await saved).ok()).toBeTruthy();
+      await expect(dialog.getByText('No matching tasks.')).toBeVisible();
+    } finally {
+      save.resolve();
+      await request.post(`/api/projects/${project.id}/archive`);
+    }
+  });
+}
+
+test('pagination stays visible after scrolling the search results in a short desktop viewport', async ({
+  page,
+  request,
+}) => {
+  const term = `pagination-${Date.now()}`;
+  const project = await create(request, '/projects', { name: 'Search pagination' });
+  try {
+    const list = await create(request, '/lists', { projectId: project.id, name: 'Planning' });
+    for (let index = 0; index < 31; index++)
+      await create(request, '/tasks', { listId: list.id, title: `Prepare ${term} ${index}` });
+
+    await page.setViewportSize({ width: 1024, height: 400 });
+    await page.goto(`/projects/${project.id}/lists/${list.id}`);
+    await page.getByRole('button', { name: 'Search tasks', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Search tasks' });
+    const field = dialog.getByRole('combobox', { name: 'Search tasks' });
+    await expect(field).toBeFocused();
+    await field.fill(term);
+    const loadMore = dialog.getByRole('button', { name: 'Load more results', exact: true });
+    await loadMore.evaluate((element) => {
+      const scroller = element.parentElement!;
+      scroller.scrollTop = scroller.scrollHeight;
+    });
+    await expect(loadMore).toBeInViewport({ ratio: 1 });
+    await loadMore.click();
+    await expect(dialog.getByRole('option')).toHaveCount(31);
+  } finally {
+    await request.post(`/api/projects/${project.id}/archive`);
   }
 });
