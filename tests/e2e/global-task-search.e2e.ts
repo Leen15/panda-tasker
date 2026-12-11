@@ -211,6 +211,77 @@ for (const source of ['description', 'comment'] as const) {
   });
 }
 
+for (const kind of ['project', 'list'] as const) {
+  test(`search refreshes the ${kind} name when a pending rename completes`, async ({
+    page,
+    request,
+  }) => {
+    const term = `rename-${kind}-${Date.now()}`;
+    const projectName = 'Search project before rename';
+    const listName = 'Search list before rename';
+    const project = await create(request, '/projects', { name: projectName });
+    const rename = Promise.withResolvers<void>();
+    try {
+      const list = await create(request, '/lists', { projectId: project.id, name: listName });
+      await create(request, '/tasks', { listId: list.id, title: `Prepare ${term}` });
+      const started = Promise.withResolvers<void>();
+      const renamePath =
+        kind === 'project' ? `/api/projects/${project.id}` : `/api/lists/${list.id}`;
+      await page.route(`**${renamePath}`, async (route) => {
+        if (route.request().method() === 'PATCH') {
+          started.resolve();
+          await rename.promise;
+        }
+        await route.continue();
+      });
+
+      const projectUrl = `/projects/${project.id}`;
+      await page.goto(kind === 'project' ? projectUrl : `${projectUrl}/lists/${list.id}`);
+      if (kind === 'project') {
+        await page
+          .getByRole('main')
+          .getByRole('button', { name: `Project options ${projectName}` })
+          .click();
+        await page.getByRole('menuitem', { name: 'Rename project', exact: true }).click();
+      } else {
+        await page.getByRole('button', { name: 'List actions', exact: true }).click();
+        await page.getByRole('button', { name: 'Rename list', exact: true }).click();
+      }
+      const name = page.getByRole('textbox', {
+        name: kind === 'project' ? 'Project name' : 'List name',
+        exact: true,
+      });
+      const newName = `Updated search ${kind}`;
+      await name.fill(newName);
+      await name.press('Enter');
+      await started.promise;
+
+      await page.getByRole('button', { name: 'Search tasks', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Search tasks' });
+      const field = dialog.getByRole('combobox', { name: 'Search tasks' });
+      await expect(field).toBeFocused();
+      await field.fill(term);
+      const result = dialog.getByRole('option');
+      const preview = dialog.getByRole('complementary', { name: 'Task preview' });
+      const oldName = kind === 'project' ? projectName : listName;
+      await expect(result).toContainText(oldName);
+      await expect(preview).toContainText(oldName);
+      const saved = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'PATCH' && new URL(response.url()).pathname === renamePath
+      );
+      rename.resolve();
+      expect((await saved).ok()).toBeTruthy();
+      await expect(result).toContainText(newName);
+      await expect(preview).toContainText(newName);
+      await expect(field).toHaveValue(term);
+    } finally {
+      rename.resolve();
+      await request.post(`/api/projects/${project.id}/archive`);
+    }
+  });
+}
+
 test('pagination stays visible after scrolling the search results in a short desktop viewport', async ({
   page,
   request,
