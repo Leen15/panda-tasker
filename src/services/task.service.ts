@@ -24,7 +24,7 @@ import {
 } from '../utils/app-exception.js';
 import { ErrorCode } from '../utils/error-codes.js';
 import { positionBetween } from '../utils/position.js';
-import { sanitizeRichText } from '../utils/rich-text.js';
+import { richTextSearchText, sanitizeRichText } from '../utils/rich-text.js';
 import { ActivityService } from './activity.service.js';
 import { CustomFieldService, isValidDate } from './custom-field.service.js';
 import { ListService } from './list.service.js';
@@ -174,6 +174,7 @@ export class TaskService {
           });
       if (!status)
         throw new AppBadRequestException(ErrorCode.STATUS_NOT_IN_LIST, 'The list has no status');
+      const description = sanitizeRichText(input.description ?? '');
       const task = manager.create(Task, {
         id: provenance?.id,
         sourceSystem: provenance ? 'clickup' : null,
@@ -181,7 +182,8 @@ export class TaskService {
         listId: list.id,
         parentTaskId: input.parentId ?? null,
         title: input.title.trim(),
-        description: sanitizeRichText(input.description ?? ''),
+        description,
+        descriptionSearchText: richTextSearchText(description),
         startDate: this.date(input.startDate) ?? null,
         dueDate: this.date(input.dueDate) ?? null,
         createdBy: actor.name,
@@ -289,6 +291,7 @@ export class TaskService {
           if (!recent.length)
             activities.push({ taskId: id, type: ActivityType.DESCRIPTION_CHANGED });
           task.description = description;
+          task.descriptionSearchText = richTextSearchText(description);
         }
       }
       if (input.statusId !== undefined && input.statusId !== task.statusId) {
@@ -550,13 +553,15 @@ export class TaskService {
       .andWhere('t.position > :position', { position: source.position })
       .orderBy('t.position', 'ASC')
       .getOne();
+    // Attachments are not duplicated, so their inline references cannot follow the copy.
+    const description = sanitizeRichText(source.description);
     const copy = manager.create(Task, {
       listId: source.listId,
       parentTaskId: source.parentTaskId,
       statusId: source.statusId,
       title: title?.trim() || source.title,
-      // Attachments are not duplicated, so their inline references cannot follow the copy.
-      description: sanitizeRichText(source.description),
+      description,
+      descriptionSearchText: richTextSearchText(description),
       startDate: source.startDate,
       dueDate: source.dueDate,
       completedAt: source.completedAt ? new Date() : null,

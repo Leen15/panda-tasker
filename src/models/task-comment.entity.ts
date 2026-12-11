@@ -19,6 +19,7 @@ export class TaskComment {
   @Column('uuid') taskId!: string;
   @Column({ type: 'varchar', length: 160 }) author!: string;
   @Column({ type: 'text' }) body!: string;
+  @Column({ type: 'text', default: '', select: false }) bodySearchText!: string;
   @Column({ type: 'timestamptz', nullable: true }) editedAt!: Date | null;
   @Column({ type: 'jsonb', nullable: true }) sourceAuthor!: {
     name?: string;

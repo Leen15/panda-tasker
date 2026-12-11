@@ -60,4 +60,10 @@ The example URL uses the local mode. For a shared deployment, use the proxy's HT
 | Comments and activity | `GET /api/tasks/:id/comments`, `GET /api/tasks/:id/activity`                                             |
 | Attachments           | `GET /api/tasks/:id/attachments`, `POST /api/tasks/:id/attachments`, `GET /api/attachments/:id/download` |
 
+### Global task search
+
+`GET /api/tasks/search?q=release&offset=0` searches task titles, plain-text descriptions, and non-deleted comments in projects the authenticated user can access, including archived items. The query is a case-insensitive literal substring, with 2 to 200 characters after trimming. The optional non-negative integer `offset` defaults to 0.
+
+The response contains `{ results, nextOffset }`. Results are ordered by match source (title, description, then comment), most recent task update, and task ID. Each page contains up to 30 unique tasks. Pass `nextOffset` to fetch the following page when it is a number. Each result includes the task ID and title, its project and list, status, archive flag, description preview, and the strongest match with a short plain-text excerpt.
+
 Application errors contain `statusCode`, `errorCode`, and `message`, with `details` when available. Start with the error code. `VALIDATION_FAILED` points to the request body or parameters. An inaccessible project, list, or task can produce the same 404 as a missing record. Verify the signed user and their membership if the record exists. [Application error codes](../src/utils/error-codes.ts).

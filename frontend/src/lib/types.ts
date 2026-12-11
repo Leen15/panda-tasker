@@ -103,6 +103,22 @@ export type TaskDetail = Task & {
   sourceId: string | null;
 };
 export type AggregateValues = Record<string, string | null>;
+export type TaskSearchResult = {
+  id: string;
+  title: string;
+  descriptionPreview: string;
+  projectName: string;
+  listName: string;
+  status: { name: string; color: string };
+  archived: boolean;
+  match: {
+    source: 'title' | 'description' | 'comment';
+    excerpt: { before: string; text: string; after: string };
+  };
+};
+
+export type TaskSearchPage = { results: TaskSearchResult[]; nextOffset: number | null };
+
 export type TaskQueryResult = {
   tasks: Task[];
   total: number;

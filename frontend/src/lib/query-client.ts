@@ -18,6 +18,7 @@ export const queryClient = new QueryClient({
 export const keys = {
   overview: ['workspace-overview'] as const,
   task: (id: string) => ['task', id] as const,
+  taskSearch: ['task-search'] as const,
   comments: (id: string) => ['comments', id] as const,
   activity: (id: string) => ['activity', id] as const,
   attachments: (id: string) => ['attachments', id] as const,
@@ -27,3 +28,10 @@ export const keys = {
   fields: (id: string) => ['fields', id] as const,
   tags: (id: string) => ['tags', id] as const,
 };
+
+export async function refreshTaskSearch(client: QueryClient) {
+  const filters = { queryKey: keys.taskSearch };
+  // A search started before the write may still be fetching its first page.
+  await client.cancelQueries(filters);
+  await client.invalidateQueries(filters);
+}

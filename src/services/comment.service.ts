@@ -11,7 +11,7 @@ import {
   AppNotFoundException,
 } from '../utils/app-exception.js';
 import { ErrorCode } from '../utils/error-codes.js';
-import { richTextToPlain, sanitizeRichText } from '../utils/rich-text.js';
+import { richTextSearchText, richTextToPlain, sanitizeRichText } from '../utils/rich-text.js';
 
 export type CommentResponse = {
   id: string;
@@ -59,11 +59,13 @@ export class CommentService {
     provenance?: { id: string; sourceId: string; createdAt: Date }
   ): Promise<CommentResponse> {
     await this.assertTask(taskId);
+    const clean = this.cleanBody(body);
     const comment = await this.comments.save(
       this.comments.create({
         taskId,
         author: actor.name,
-        body: this.cleanBody(body),
+        body: clean,
+        bodySearchText: richTextSearchText(clean),
         ...provenance,
       })
     );
@@ -73,6 +75,7 @@ export class CommentService {
   async update(id: string, body: string, actor: Actor): Promise<CommentResponse> {
     const comment = await this.ownComment(id, actor);
     comment.body = this.cleanBody(body);
+    comment.bodySearchText = richTextSearchText(comment.body);
     comment.editedAt = new Date();
     return toCommentResponse(await this.comments.save(comment));
   }

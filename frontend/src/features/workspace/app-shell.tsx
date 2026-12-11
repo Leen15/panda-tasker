@@ -68,6 +68,7 @@ import { EntityDialog, type EntityAction } from './entity-dialogs';
 import { useLists, useProjects } from './queries';
 import { QueryError } from '../shared/feedback';
 import { TitleRenameProvider } from '../shared/entity-title';
+import { GlobalTaskSearch } from './global-task-search';
 
 function readExpanded(): Record<string, boolean> {
   try {
@@ -400,7 +401,9 @@ function AppShellContent() {
       <SidebarInset className="min-w-0">
         <header className="flex h-12 shrink-0 items-center gap-3 border-b px-5">
           <SidebarTrigger aria-label={t('m382')} />
-          <span className="text-muted-foreground text-xs">{t('m322')}</span>
+          {context.data && (
+            <GlobalTaskSearch key={context.data.userId} userId={context.data.userId} />
+          )}
         </header>
         <Outlet />
         <TaskDrawer />

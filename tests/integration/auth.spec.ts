@@ -51,6 +51,7 @@ describe('Proxy JWT authentication protects REST and MCP', () => {
     for (const path of [
       '/api/projects',
       '/api/context',
+      '/api/tasks/search?q=private',
       '/api/attachments/00000000-0000-4000-a000-000000000000/download',
     ]) {
       const response = await request(app.httpServer())
@@ -215,5 +216,45 @@ describe('Proxy JWT authentication protects REST and MCP', () => {
       expect(download.body).toEqual(Buffer.from('private bytes'));
     }
     await http.get('/api/users').set('X-Tasker-Identity', memberJwt).expect(403);
+  });
+
+  it('searches only the current member’s projects and honors access revocation', async () => {
+    const adminJwt = await token();
+    const memberJwt = await token('second@example.com');
+    const http = request(app.httpServer());
+    const create = async (path: string, body: Record<string, unknown>) =>
+      (await http.post(`/api${path}`).set('X-Tasker-Identity', adminJwt).send(body).expect(201))
+        .body as { id: string };
+    const visible = await create('/projects', { name: 'Visible project' });
+    const visibleList = await create('/lists', { projectId: visible.id, name: 'Visible list' });
+    const task = await create('/tasks', {
+      listId: visibleList.id,
+      title: 'Search permission visible',
+    });
+    const hidden = await create('/projects', { name: 'Hidden project' });
+    const hiddenList = await create('/lists', { projectId: hidden.id, name: 'Hidden list' });
+    const hiddenTask = await create('/tasks', { listId: hiddenList.id, title: 'Search hidden' });
+    await create(`/tasks/${hiddenTask.id}/comments`, { body: '<p>Permission is private.</p>' });
+    const path = '/api/tasks/search?q=permission';
+    const member = await http.get('/api/context').set('X-Tasker-Identity', memberJwt).expect(200);
+    const setMemberships = (projectIds: string[]) =>
+      http
+        .put(`/api/users/${member.body.userId}/memberships`)
+        .set('X-Tasker-Identity', adminJwt)
+        .send({ projectIds })
+        .expect(200);
+    await setMemberships([visible.id]);
+    const visibleResults = await http.get(path).set('X-Tasker-Identity', memberJwt).expect(200);
+    expect(visibleResults.body.results.map((result: { id: string }) => result.id)).toEqual([
+      task.id,
+    ]);
+    const adminResults = await http.get(path).set('X-Tasker-Identity', adminJwt).expect(200);
+    expect(adminResults.body.results.map((result: { id: string }) => result.id)).toEqual([
+      task.id,
+      hiddenTask.id,
+    ]);
+    await setMemberships([]);
+    const revoked = await http.get(path).set('X-Tasker-Identity', memberJwt).expect(200);
+    expect(revoked.body.results).toEqual([]);
   });
 });

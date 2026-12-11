@@ -2,7 +2,7 @@ import { acquireMutationLock } from '@/lib/mutation-lock';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { byPosition } from '@/lib/format';
-import { keys } from '@/lib/query-client';
+import { keys, refreshTaskSearch } from '@/lib/query-client';
 import type { Project, TaskList } from '@/lib/types';
 
 export function useProjects() {
@@ -59,7 +59,7 @@ export function useProjectChange() {
         );
       });
     },
-    onSuccess: (project, input) =>
+    onSuccess: (project, input) => {
       client.setQueryData<Project[]>(keys.projects, (rows) =>
         rows?.flatMap((p) => {
           if (p.id !== project.id) return [p];
@@ -72,7 +72,9 @@ export function useProjectChange() {
             },
           ];
         })
-      ),
+      );
+      if (input.name !== undefined) void refreshTaskSearch(client);
+    },
   });
 }
 export function useListChange(projectId: string) {
@@ -123,7 +125,7 @@ export function useListChange(projectId: string) {
         );
       });
     },
-    onSuccess: (list, input) =>
+    onSuccess: (list, input) => {
       client.setQueryData<TaskList[]>(keys.lists(projectId), (rows) =>
         rows?.flatMap((row) => {
           if (row.id !== list.id) return [row];
@@ -138,6 +140,8 @@ export function useListChange(projectId: string) {
             },
           ];
         })
-      ),
+      );
+      if (input.name !== undefined) void refreshTaskSearch(client);
+    },
   });
 }

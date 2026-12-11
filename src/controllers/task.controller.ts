@@ -3,11 +3,13 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ChangeAssigneesDto,
@@ -18,6 +20,7 @@ import {
   DuplicateTaskDto,
   MoveTaskDto,
   TaskQueryDto,
+  TaskSearchDto,
   toBulkAction,
   UpdateTaskDto,
 } from '../dto/task.dto.js';
@@ -31,6 +34,7 @@ import {
 import { AssigneeService } from '../services/assignee.service.js';
 import { AuthService } from '../services/auth.service.js';
 import { TaskService, type TaskDetail } from '../services/task.service.js';
+import { TaskSearchService, type TaskSearchPage } from '../services/task-search.service.js';
 import { CurrentActor, type Actor } from '../utils/actor.js';
 
 @Controller()
@@ -41,7 +45,8 @@ export class TaskController {
     private readonly queryService: TaskQueryService,
     private readonly commentService: CommentService,
     private readonly activityService: ActivityService,
-    private readonly auth: AuthService
+    private readonly auth: AuthService,
+    private readonly taskSearch: TaskSearchService
   ) {}
 
   @Get('context')
@@ -78,6 +83,12 @@ export class TaskController {
     @CurrentActor() actor: Actor
   ): Promise<{ tasks: TaskRow[]; deletedIds: string[] }> {
     return this.taskService.bulk(dto.taskIds, toBulkAction(dto.action), actor);
+  }
+
+  @Get('tasks/search')
+  @Header('Cache-Control', 'private, no-store')
+  search(@Query() dto: TaskSearchDto): Promise<TaskSearchPage> {
+    return this.taskSearch.search(dto.q, dto.offset);
   }
 
   @Get('tasks/:id')

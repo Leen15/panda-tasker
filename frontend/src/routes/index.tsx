@@ -11,6 +11,12 @@ import { AppShell } from '@/features/workspace/app-shell';
 import { WorkspaceHome } from '@/features/workspace/workspace-home';
 import { ProjectView, ListView } from '@/features/workspace/workspace-views';
 
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    taskSearchOrigin?: string;
+  }
+}
+
 const rootRoute = createRootRoute({
   component: AppShell,
   notFoundComponent: () => (

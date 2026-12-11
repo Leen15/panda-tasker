@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -14,6 +14,8 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
+  NotContains,
   ValidateNested,
 } from 'class-validator';
 import type { BulkAction } from '../services/task.service.js';
@@ -23,6 +25,17 @@ import { MoveAnchorDto } from './common.dto.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_RICH_TEXT = 200_000;
+
+export class TaskSearchDto {
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(2)
+  @MaxLength(200)
+  @NotContains(String.fromCharCode(0))
+  q!: string;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(2_147_483_617) offset?: number;
+}
 
 export class CreateTaskDto {
   @IsOptional() @IsUUID() parentId?: string | null;

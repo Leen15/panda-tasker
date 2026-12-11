@@ -23,6 +23,7 @@ import type {
   TaskDetail,
   TaskList,
   TaskQueryResult,
+  TaskSearchPage,
   ViewConfig,
 } from './types';
 
@@ -72,6 +73,13 @@ export async function request<T>(
   return response.json() as Promise<T>;
 }
 export const api = {
+  searchTasks: (query: string, offset: number, signal?: AbortSignal) =>
+    request<TaskSearchPage>(
+      `/tasks/search?${new URLSearchParams({ q: query, offset: String(offset) })}`,
+      'GET',
+      undefined,
+      signal
+    ),
   overview: (signal?: AbortSignal) =>
     request<WorkspaceOverview>('/projects/overview', 'GET', undefined, signal),
   task: (id: string, signal?: AbortSignal) =>
