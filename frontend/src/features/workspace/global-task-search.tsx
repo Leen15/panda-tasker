@@ -8,7 +8,7 @@ import {
   Search,
   SquareCheck,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,6 +32,14 @@ const sourceLabels = {
   description: 'taskSearchMatchDescription',
   comment: 'taskSearchMatchComment',
 } as const;
+
+type SearchSession = {
+  draft: string;
+  debounced: string;
+  selectedId?: string;
+  scrollTop: number;
+  focusResult?: boolean;
+};
 
 function Highlight({ excerpt }: { excerpt: TaskSearchResult['match']['excerpt'] }) {
   return (
@@ -87,16 +95,19 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
   const locationKey = useRouterState({
     select: (state) => state.location.state.__TSR_key ?? state.location.href,
   });
-  const [origin, setOrigin] = useState<string>();
-  const [draft, setDraft] = useState('');
-  const [debounced, setDebounced] = useState('');
-  const [selectedId, setSelectedId] = useState<string>();
+  const [sessions, setSessions] = useState<Record<string, SearchSession>>({});
+  const [lastSearch, setLastSearch] = useState<SearchSession>({
+    draft: '',
+    debounced: '',
+    scrollTop: 0,
+  });
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const scrollTop = useRef(0);
-  const returnFocus = useRef<string>(null);
+  const openingTask = useRef(false);
   const listId = useId();
-  const open = origin === locationKey;
+  const session = sessions[locationKey];
+  const { draft, debounced, selectedId } = session ?? lastSearch;
+  const open = session !== undefined;
   const term = draft.trim();
   const canSearch = [...term].length >= 2;
   const settled = canSearch && term === debounced;
@@ -113,10 +124,25 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
   const optionId = (id: string) => `${listId}-${id}`;
   const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 
+  const showSearch = useCallback(() => {
+    setSessions((current) => ({ ...current, [locationKey]: lastSearch }));
+  }, [lastSearch, locationKey]);
+
+  const updateSession = useCallback(
+    (changes: Partial<SearchSession>) => {
+      setSessions((current) => {
+        const existing = current[locationKey];
+        return existing ? { ...current, [locationKey]: { ...existing, ...changes } } : current;
+      });
+    },
+    [locationKey]
+  );
+
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(term), 220);
+    if (!open || term === debounced) return;
+    const timer = window.setTimeout(() => updateSession({ debounced: term }), 220);
     return () => window.clearTimeout(timer);
-  }, [term]);
+  }, [debounced, open, term, updateSession]);
 
   useEffect(() => {
     function onShortcut(event: globalThis.KeyboardEvent) {
@@ -125,16 +151,18 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
         return;
       event.preventDefault();
       if (open) inputRef.current?.focus();
-      else setOrigin(locationKey);
+      else showSearch();
     }
     window.addEventListener('keydown', onShortcut);
     return () => window.removeEventListener('keydown', onShortcut);
-  }, [locationKey, open]);
+  }, [open, showSearch]);
 
   function openTask(task: TaskSearchResult) {
-    setSelectedId(task.id);
-    scrollTop.current = listRef.current?.scrollTop ?? 0;
-    returnFocus.current = task.id;
+    if (!session) return;
+    const scrollTop = listRef.current?.scrollTop ?? 0;
+    updateSession({ selectedId: task.id, scrollTop, focusResult: true });
+    setLastSearch({ ...session, selectedId: task.id, scrollTop, focusResult: false });
+    openingTask.current = true;
     void navigate({
       to: '/tasks/$taskId',
       params: { taskId: task.id },
@@ -142,10 +170,22 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
     });
   }
 
+  function dismissSearch() {
+    if (!session) return;
+    const scrollTop = listRef.current?.scrollTop ?? 0;
+    setLastSearch({ ...session, scrollTop, focusResult: false });
+    setSessions((current) => {
+      const next = { ...current };
+      delete next[locationKey];
+      return next;
+    });
+  }
+
   function onResultKeys(event: KeyboardEvent) {
+    if (event.nativeEvent.isComposing) return;
     const fromInput = event.target === inputRef.current;
     if ((!fromInput && (event.target as HTMLElement).role !== 'option') || !selected) return;
-    if (event.key === 'Enter' && fromInput && !event.nativeEvent.isComposing) {
+    if (event.key === 'Enter' && fromInput) {
       event.preventDefault();
       openTask(selected);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -153,7 +193,7 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
       const current = results.indexOf(selected);
       const offset = event.key === 'ArrowDown' ? 1 : -1;
       const next = results[Math.min(Math.max(current + offset, 0), results.length - 1)];
-      setSelectedId(next.id);
+      updateSession({ selectedId: next.id });
       const row = document.getElementById(optionId(next.id));
       row?.scrollIntoView({ block: 'nearest' });
       if (!fromInput) row?.focus({ preventScroll: true });
@@ -164,8 +204,8 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) scrollTop.current = listRef.current?.scrollTop ?? 0;
-        setOrigin(next ? locationKey : undefined);
+        if (next) showSearch();
+        else dismissSearch();
       }}
     >
       <DialogTrigger asChild>
@@ -186,14 +226,14 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
         onKeyDown={onResultKeys}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          if (listRef.current) listRef.current.scrollTop = scrollTop.current;
-          const previous = returnFocus.current;
-          returnFocus.current = null;
+          if (listRef.current) listRef.current.scrollTop = session?.scrollTop ?? 0;
+          const previous = session?.focusResult && session.selectedId;
           const row = previous && document.getElementById(optionId(previous));
           (row || inputRef.current)?.focus({ preventScroll: true });
         }}
         onCloseAutoFocus={(event) => {
-          if (returnFocus.current) event.preventDefault();
+          if (openingTask.current) event.preventDefault();
+          openingTask.current = false;
         }}
       >
         <DialogTitle className="sr-only">{t('taskSearchLabel')}</DialogTitle>
@@ -214,9 +254,7 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
             maxLength={200}
             value={draft}
             onChange={(event) => {
-              setDraft(event.target.value);
-              setSelectedId(undefined);
-              scrollTop.current = 0;
+              updateSession({ draft: event.target.value, selectedId: undefined, scrollTop: 0 });
               if (listRef.current) listRef.current.scrollTop = 0;
             }}
           />
@@ -245,8 +283,8 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
                     aria-selected={task.id === selected?.id}
                     tabIndex={-1}
                     className="grid w-full grid-cols-[1rem_minmax(0,1fr)_1rem] items-start gap-2 rounded-md p-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/60 aria-selected:bg-accent aria-selected:text-accent-foreground"
-                    onMouseEnter={() => setSelectedId(task.id)}
-                    onFocus={() => setSelectedId(task.id)}
+                    onMouseEnter={() => updateSession({ selectedId: task.id })}
+                    onFocus={() => updateSession({ selectedId: task.id })}
                     onClick={() => openTask(task)}
                   >
                     <SquareCheck aria-hidden className="mt-0.5 size-4 text-muted-foreground" />

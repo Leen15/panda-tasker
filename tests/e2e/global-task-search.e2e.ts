@@ -59,6 +59,12 @@ test('global search previews results and returns to the same selection and scrol
     await expect(page.getByRole('button', { name: 'Task title', exact: true })).toHaveText(
       'Review QA notes'
     );
+    await page.getByRole('button', { name: 'Search tasks', exact: true }).click();
+    await field.fill(`Checklist for ${term}`);
+    await expect(dialog.getByRole('option')).toHaveCount(1);
+    await expect(dialog.getByRole('option')).toContainText('Update checklist');
+    await field.press('Escape');
+    await expect(dialog).toBeHidden();
     await page.getByRole('button', { name: 'Back to results', exact: true }).click();
     await expect(field).toHaveValue(term);
     await expect(comment).toBeFocused();
@@ -69,6 +75,11 @@ test('global search previews results and returns to the same selection and scrol
     await expect(dialog.getByRole('option', { selected: true })).toContainText('Update checklist');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(`/tasks/${description.id}`);
+    await page.keyboard.press('ControlOrMeta+k');
+    await field.fill(`QA confirmed ${term}`);
+    await expect(dialog.getByRole('option')).toHaveCount(1);
+    await expect(dialog.getByRole('option')).toContainText('Review QA notes');
+    await field.press('Escape');
     await page.goBack();
     await expect(field).toHaveValue(term);
     await expect(dialog.getByRole('option', { name: /Update checklist/ })).toBeFocused();
@@ -87,6 +98,50 @@ test('global search previews results and returns to the same selection and scrol
   } finally {
     await request.post(`/api/projects/${project.id}/archive`);
     await request.post(`/api/projects/${other.id}/archive`);
+  }
+});
+
+test('search leaves navigation keys available to the IME while composing text', async ({
+  page,
+  request,
+}) => {
+  const term = `composition-${Date.now()}`;
+  const project = await create(request, '/projects', { name: 'Search composition' });
+  try {
+    const list = await create(request, '/lists', { projectId: project.id, name: 'Planning' });
+    for (const prefix of ['First', 'Second'])
+      await create(request, '/tasks', { listId: list.id, title: `${prefix} ${term}` });
+
+    await page.goto(`/projects/${project.id}/lists/${list.id}`);
+    await page.getByRole('button', { name: 'Search tasks', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Search tasks' });
+    const field = dialog.getByRole('combobox', { name: 'Search tasks' });
+    await expect(field).toBeFocused();
+    await field.fill(term);
+    const results = dialog.getByRole('option');
+    await expect(results).toHaveCount(2);
+    const selected = dialog.getByRole('option', { selected: true });
+    const selectedId = await selected.getAttribute('id');
+    const handledKeys = await field.evaluate((element) =>
+      ['ArrowDown', 'ArrowUp', 'Enter'].filter(
+        (key) =>
+          !element.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key,
+              bubbles: true,
+              cancelable: true,
+              isComposing: true,
+            })
+          )
+      )
+    );
+    expect(handledKeys).toEqual([]);
+    await expect(selected).toHaveAttribute('id', selectedId!);
+    await field.press('ArrowDown');
+    await expect(selected).not.toHaveAttribute('id', selectedId!);
+    await expect(field).toBeFocused();
+  } finally {
+    await request.post(`/api/projects/${project.id}/archive`);
   }
 });
 
