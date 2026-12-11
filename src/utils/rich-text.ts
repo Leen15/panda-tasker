@@ -62,15 +62,20 @@ export function richTextToPlain(html: string): string {
   return sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} }).replace(/\s+/g, ' ').trim();
 }
 
-// Plain text for compact previews; render the result as text, never as HTML.
-export function taskDescriptionPreview(html: string): string {
+// Preserve word boundaries between blocks while dropping formatting and decoding entities.
+export function richTextSearchText(html: string): string {
   if (!html) return '';
   const separated = html.replace(/<(?:br\b[^>]*|\/(?:p|div|h[1-6]|li|pre|blockquote))>/gi, ' ');
   const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>' };
-  const plain = richTextToPlain(separated)
+  return richTextToPlain(separated)
     .replace(/&(amp|lt|gt);/g, (_, entity: string) => entities[entity])
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+// Plain text for compact previews; render the result as text, never as HTML.
+export function taskDescriptionPreview(html: string): string {
+  const plain = richTextSearchText(html);
   const characters = [...plain];
   return characters.length > 240 ? `${characters.slice(0, 239).join('').trimEnd()}…` : plain;
 }

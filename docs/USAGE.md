@@ -11,6 +11,12 @@ Start with a project and a list, then give tasks statuses, dates, and enough con
 
 Expand a task to its full page to get a direct link you can share with people who have project access. Duplicating a task copies its properties and description. Comments, attachments, and activity history stay with the original task.
 
+## Find a task across projects
+
+1. Select **Search tasks** in the top bar, or press **Ctrl+K** or **⌘K**. Type at least two characters to search titles, descriptions, and comments across the projects you can access.
+2. Read the matching excerpt and its project and list. On desktop, use the arrow keys to move through results and see the selected task's preview. On mobile, the result itself shows the excerpt.
+3. Select a result or press **Enter** to open the task. Use **Back to results** or the browser's Back button to return to the same search and continue with the next task.
+
 ## Build a view and update tasks
 
 1. In a desktop list, edit common properties directly in the table. On a smaller screen, work from the status groups and open task details for edits.

@@ -26,6 +26,7 @@ export class Task {
   @Index() @Column('uuid') statusId!: string;
   @Column({ type: 'varchar', length: 500 }) title!: string;
   @Column({ type: 'text', default: '' }) description!: string;
+  @Column({ type: 'text', default: '', select: false }) descriptionSearchText!: string;
   @Column({ type: 'varchar', length: 128, collation: 'C' }) position!: string;
   @Column({ type: 'date', nullable: true }) startDate!: string | null;
   @Index() @Column({ type: 'date', nullable: true }) dueDate!: string | null;

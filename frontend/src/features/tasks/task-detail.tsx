@@ -6,7 +6,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { CompactSelect } from '../shared/compact-select';
 import { t } from '@/lib/i18n';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, useNavigate, useParams, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useRouter, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   Copy,
@@ -256,7 +256,15 @@ function FieldInput({
     />
   );
 }
-function TaskWorkspace({ task, isFullPage }: { task: Detail; isFullPage: boolean }) {
+function TaskWorkspace({
+  task,
+  isFullPage,
+  returnToSearch,
+}: {
+  task: Detail;
+  isFullPage: boolean;
+  returnToSearch?: () => void;
+}) {
   const lists = useLists(task.projectId);
   const currentList = lists.data?.find((list) => list.id === task.listId);
   const fallbackList = useQuery({
@@ -303,6 +311,13 @@ function TaskWorkspace({ task, isFullPage }: { task: Detail; isFullPage: boolean
         ) ?? []);
   const currentIndex = ordered.findIndex((item) => item.id === task.id);
   const navigate = useNavigate();
+  const openFullTask = (taskId: string) =>
+    navigate({
+      to: '/tasks/$taskId',
+      params: { taskId },
+      replace: !!returnToSearch,
+      state: { taskSearchOrigin: returnToSearch ? location.state.taskSearchOrigin : undefined },
+    });
   const [showEmptyFields, setShowEmptyFields] = useState(false);
   const emptyFields =
     fields.data?.filter((field) => task.values[field.id] == null || task.values[field.id] === '') ??
@@ -349,7 +364,7 @@ function TaskWorkspace({ task, isFullPage }: { task: Detail; isFullPage: boolean
                 void flush()
                   .then(() =>
                     isFullPage
-                      ? navigate({ to: '/tasks/$taskId', params: { taskId: next.id } })
+                      ? openFullTask(next.id)
                       : navigate({
                           to: '.',
                           search: (previous) => ({ ...previous, task: next.id }),
@@ -410,7 +425,7 @@ function TaskWorkspace({ task, isFullPage }: { task: Detail; isFullPage: boolean
                   .then(() => change.mutateAsync({ type: 'duplicate', id: task.id }))
                   .then((copy) =>
                     isFullPage
-                      ? navigate({ to: '/tasks/$taskId', params: { taskId: copy.id } })
+                      ? openFullTask(copy.id)
                       : navigate({
                           to: '.',
                           search: (previous) => ({ ...previous, task: copy.id }),
@@ -447,8 +462,12 @@ function TaskWorkspace({ task, isFullPage }: { task: Detail; isFullPage: boolean
           size="icon-sm"
           variant="ghost"
           aria-label={t('m027')}
-          title={t('m311')}
+          title={t(returnToSearch ? 'taskSearchBack' : 'm311')}
           onClick={() => {
+            if (returnToSearch) {
+              returnToSearch();
+              return;
+            }
             void (isFullPage
               ? navigate({
                   to: '/projects/$projectId/lists/$listId',
@@ -618,14 +637,29 @@ function TaskWorkspace({ task, isFullPage }: { task: Detail; isFullPage: boolean
     </div>
   );
 }
-function TaskContent({ taskId, isFullPage }: { taskId: string; isFullPage: boolean }) {
+function TaskContent({
+  taskId,
+  isFullPage,
+  returnToSearch,
+}: {
+  taskId: string;
+  isFullPage: boolean;
+  returnToSearch?: () => void;
+}) {
   const task = useQuery({
     queryKey: keys.task(taskId),
     queryFn: ({ signal }) => api.task(taskId, signal),
   });
   if (task.isPending) return <Loading />;
   if (task.isError) return <QueryError retry={task.refetch} />;
-  return <TaskWorkspace key={taskId} task={task.data} isFullPage={isFullPage} />;
+  return (
+    <TaskWorkspace
+      key={taskId}
+      task={task.data}
+      isFullPage={isFullPage}
+      returnToSearch={returnToSearch}
+    />
+  );
 }
 export function TaskDrawer() {
   const location = useRouterState({ select: (state) => state.location });
@@ -672,17 +706,28 @@ export function TaskDrawer() {
 }
 export function TaskPage() {
   const { taskId } = useParams({ from: '/tasks/$taskId' });
+  const router = useRouter();
+  const searchOrigin = useRouterState({ select: (state) => state.location.state.taskSearchOrigin });
+  const returnToSearch =
+    searchOrigin && router.history.canGoBack() ? () => router.history.back() : undefined;
   return (
     <main className="py-2">
       <div className="mx-auto max-w-[1440px] px-6 pb-2">
-        <Button asChild variant="ghost" size="sm">
-          <Link to="/">
+        {returnToSearch ? (
+          <Button variant="ghost" size="sm" onClick={returnToSearch}>
             <ArrowLeft />
-            {t('m322')}{' '}
-          </Link>
-        </Button>
+            {t('taskSearchBack')}
+          </Button>
+        ) : (
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/">
+              <ArrowLeft />
+              {t('m322')}{' '}
+            </Link>
+          </Button>
+        )}
       </div>
-      <TaskContent key={taskId} taskId={taskId} isFullPage />
+      <TaskContent key={taskId} taskId={taskId} isFullPage returnToSearch={returnToSearch} />
     </main>
   );
 }

@@ -18,6 +18,7 @@ export const queryClient = new QueryClient({
 export const keys = {
   overview: ['workspace-overview'] as const,
   task: (id: string) => ['task', id] as const,
+  taskSearch: ['task-search'] as const,
   comments: (id: string) => ['comments', id] as const,
   activity: (id: string) => ['activity', id] as const,
   attachments: (id: string) => ['attachments', id] as const,

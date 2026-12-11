@@ -22,7 +22,7 @@ import {
   type CustomFieldConfig,
 } from '../../models/custom-field-definition.entity.js';
 import { zonedClock } from '../notifications/reminder-calendar.js';
-import { sanitizeRichText } from '../../utils/rich-text.js';
+import { richTextSearchText, sanitizeRichText } from '../../utils/rich-text.js';
 import { ActivityOrigin, ActivityType, TaskActivity } from '../../models/task-activity.entity.js';
 import { StatusCategory } from '../../models/list-status.entity.js';
 import type { Actor } from '../../utils/actor.js';
@@ -900,6 +900,13 @@ export class ClickupImportService {
                 })
               ) {
                 const editedAt = timestamp(comment.date_edited ?? comment.date_updated);
+                const body = sanitizeRichText(
+                  plainHtml(
+                    comment.comment_text ??
+                      comment.comment?.map((part) => part.text ?? '').join('') ??
+                      ''
+                  )
+                );
                 await this.db.manager.update(
                   TaskComment,
                   { id: commentId },
@@ -909,13 +916,8 @@ export class ClickupImportService {
                     editedAt,
                     author: author(comment.user),
                     sourceAuthor: sourceAuthor(comment.user),
-                    body: sanitizeRichText(
-                      plainHtml(
-                        comment.comment_text ??
-                          comment.comment?.map((part) => part.text ?? '').join('') ??
-                          ''
-                      )
-                    ),
+                    body,
+                    bodySearchText: richTextSearchText(body),
                   }
                 );
               }
