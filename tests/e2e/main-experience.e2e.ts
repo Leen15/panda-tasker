@@ -207,7 +207,7 @@ test('M2: creation, inline editing, persisted ordering, server totals and themes
     page.getByRole('button', { name: 'Due E2E Analisi dei requisiti', exact: true })
   ).toContainText('15 Nov 2026');
   await page.getByRole('button', { name: 'E2E Analisi dei requisiti', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`task=${task.id}`));
+  await expect(page).toHaveURL(new RegExp(`task=${task.code}`));
   await expect(page.getByRole('dialog', { name: 'Task details' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   await mkdir('/tmp/codex-delegate', { recursive: true });

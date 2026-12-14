@@ -161,7 +161,7 @@ export function TaskRowMenu({
                 .then((copy) =>
                   navigate({
                     to: '.',
-                    search: (previous) => ({ ...previous, task: copy.id }),
+                    search: (previous) => ({ ...previous, task: copy.code }),
                     resetScroll: false,
                   })
                 )

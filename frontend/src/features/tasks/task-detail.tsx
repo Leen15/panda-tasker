@@ -367,7 +367,7 @@ function TaskWorkspace({
                       ? openFullTask(next.code || next.id)
                       : navigate({
                           to: '.',
-                          search: (previous) => ({ ...previous, task: next.id }),
+                          search: (previous) => ({ ...previous, task: next.code || next.id }),
                           resetScroll: false,
                         })
                   )
@@ -428,7 +428,7 @@ function TaskWorkspace({
                       ? openFullTask(copy.code)
                       : navigate({
                           to: '.',
-                          search: (previous) => ({ ...previous, task: copy.id }),
+                          search: (previous) => ({ ...previous, task: copy.code }),
                           resetScroll: false,
                         })
                   )
@@ -451,7 +451,7 @@ function TaskWorkspace({
               ? navigate({
                   to: '/projects/$projectId/lists/$listId',
                   params: { projectId: task.projectId, listId: task.listId },
-                  search: (previous) => ({ ...previous, task: task.id }),
+                  search: (previous) => ({ ...previous, task: task.code }),
                 })
               : navigate({ to: '/tasks/$taskId', params: { taskId: task.code } }));
           }}

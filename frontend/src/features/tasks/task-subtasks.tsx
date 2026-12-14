@@ -30,12 +30,12 @@ export function TaskSubtasks({
   const actions = useTaskActions(task.listId);
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const openTask = (id: string) =>
+  const openTask = (reference: string) =>
     void (isFullPage
-      ? navigate({ to: '/tasks/$taskId', params: { taskId: id } })
+      ? navigate({ to: '/tasks/$taskId', params: { taskId: reference } })
       : navigate({
           to: '.',
-          search: (previous) => ({ ...previous, task: id }),
+          search: (previous) => ({ ...previous, task: reference }),
           resetScroll: false,
         }));
   const children = tasks.data?.tasks.filter((child) => child.parentId === task.id) ?? [];
@@ -47,7 +47,7 @@ export function TaskSubtasks({
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             className="max-w-full truncate text-primary hover:underline"
-            onClick={() => openTask(task.parentId!)}
+            onClick={() => openTask(parent?.code ?? task.parentId!)}
           >
             {t('parentTask')}: {parent?.title ?? task.parentTitle}
           </button>
@@ -83,7 +83,7 @@ export function TaskSubtasks({
                 />
                 <button
                   className="min-w-0 flex-1 truncate text-left text-xs hover:text-primary"
-                  onClick={() => openTask(child.id)}
+                  onClick={() => openTask(child.code || child.id)}
                 >
                   {child.title}
                 </button>

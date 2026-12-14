@@ -50,7 +50,7 @@ test('M3: drawer URL, full page, rich description, tags, comments, attachments a
   await page.addInitScript(() => localStorage.setItem('theme', 'light'));
   await page.goto(url);
   await page.getByRole('button', { name: task.title, exact: true }).click();
-  await expect(page).toHaveURL(`${url}?task=${task.id}`);
+  await expect(page).toHaveURL(`${url}?task=${task.code}`);
   const drawer = page.getByRole('dialog', { name: 'Task details' });
   await expect(drawer).toBeVisible();
   const editor = await editDescription(drawer);
@@ -108,7 +108,7 @@ test('M3: drawer URL, full page, rich description, tags, comments, attachments a
     'E2E Descrizione persistente'
   );
   await page.getByRole('button', { name: 'Open in modal' }).click();
-  await expect(page).toHaveURL(`${url}?task=${task.id}`);
+  await expect(page).toHaveURL(`${url}?task=${task.code}`);
   // Capture a populated workspace in light mode, including the persisted timeline.
   await page.evaluate(() => {
     document.documentElement.classList.remove('dark');
@@ -120,16 +120,16 @@ test('M3: drawer URL, full page, rich description, tags, comments, attachments a
   });
   await page.screenshot({ path: '/tmp/codex-delegate/pt-m3-drawer.png', animations: 'disabled' });
   await drawer.getByRole('button', { name: 'Duplicate task', exact: true }).click();
-  await expect(page).not.toHaveURL(`${url}?task=${task.id}`);
-  const copyId = new URL(page.url()).searchParams.get('task')!;
-  const copy = await json<TaskDetail>(request, `/tasks/${copyId}`);
+  await expect(page).not.toHaveURL(`${url}?task=${task.code}`);
+  const copyCode = new URL(page.url()).searchParams.get('task')!;
+  const copy = await json<TaskDetail>(request, `/tasks/${copyCode}`);
   expect(copy.description).toContain('E2E Descrizione persistente');
   expect(copy.tagIds).toHaveLength(1);
   expect(copy.startDate).toBe(task.startDate);
   expect(copy.dueDate).toBe(task.dueDate);
   expect(copy.listId).toBe(list.id);
-  expect(await json<TaskComment[]>(request, `/tasks/${copyId}/comments`)).toEqual([]);
-  expect(await json<TaskAttachment[]>(request, `/tasks/${copyId}/attachments`)).toEqual([]);
+  expect(await json<TaskComment[]>(request, `/tasks/${copy.id}/comments`)).toEqual([]);
+  expect(await json<TaskAttachment[]>(request, `/tasks/${copy.id}/attachments`)).toEqual([]);
   await page.goto(`${url}?task=${task.id}`);
   await expect(drawer.getByRole('button', { name: 'Task title', exact: true })).toHaveText(
     task.title
@@ -201,7 +201,7 @@ test('M3: description flush, failed draft recovery, editable table tags and row 
   await page.getByRole('button', { name: `Actions ${task.title}`, exact: true }).click();
   await page.getByRole('menuitem', { name: 'Duplicate task', exact: true }).click();
   await expect(drawer).toBeVisible();
-  expect(new URL(page.url()).searchParams.get('task')).not.toBe(task.id);
+  expect(new URL(page.url()).searchParams.get('task')).not.toBe(task.code);
 });
 
 test('M3: task properties, rich nodes, drag-and-drop uploads and copied custom values', async ({
@@ -224,7 +224,7 @@ test('M3: task properties, rich nodes, drag-and-drop uploads and copied custom v
     config: { precision: 2 },
     visibleInListId: list.id,
   });
-  await page.goto(`${url}?task=${task.id}`);
+  await page.goto(`${url}?task=${task.code}`);
   const drawer = page.getByRole('dialog', { name: 'Task details' });
   await drawer.getByRole('button', { name: 'Task title', exact: true }).click();
   await drawer
@@ -288,7 +288,7 @@ test('M3: task properties, rich nodes, drag-and-drop uploads and copied custom v
   await editDescription(drawer);
   await expect(editor.locator('ul[data-type="taskList"]')).toContainText('E2E Verifica checklist');
   await drawer.getByRole('button', { name: 'Duplicate task', exact: true }).click();
-  await expect(page).not.toHaveURL(`${url}?task=${task.id}`);
+  await expect(page).not.toHaveURL(`${url}?task=${task.code}`);
   const copy = await json<TaskDetail>(
     request,
     `/tasks/${new URL(page.url()).searchParams.get('task')}`

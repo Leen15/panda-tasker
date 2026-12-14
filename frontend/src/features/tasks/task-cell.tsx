@@ -60,7 +60,7 @@ function TitleCell({
         onClick={() =>
           void navigate({
             to: '.',
-            search: (previous) => ({ ...previous, task: task.id }),
+            search: (previous) => ({ ...previous, task: task.code || task.id }),
             resetScroll: false,
           })
         }
