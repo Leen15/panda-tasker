@@ -101,11 +101,12 @@ export function useProjectChange() {
         })
       );
       if (input.name !== undefined || input.code !== undefined) void refreshTaskSearch(client);
+      // Projects missing from keys.projects (e.g. archived ones opened directly) render from these records.
+      void client.invalidateQueries({
+        queryKey: ['project-reference'],
+        predicate: (query) => (query.state.data as Project | undefined)?.id === project.id,
+      });
       if (input.code !== undefined) {
-        void client.invalidateQueries({
-          queryKey: ['project-reference'],
-          predicate: (query) => (query.state.data as Project | undefined)?.id === project.id,
-        });
         void client.invalidateQueries({
           queryKey: ['task'],
           predicate: (query) =>
