@@ -355,7 +355,10 @@ export function MobileTaskList({
                           disabled={disabled}
                           dragDisabled={isSorted || disabled || isDragSaving || !canDrag(task)}
                           onOpen={() =>
-                            void navigate({ to: '/tasks/$taskId', params: { taskId: task.id } })
+                            void navigate({
+                              to: '/tasks/$taskId',
+                              params: { taskId: task.code || task.id },
+                            })
                           }
                         >
                           {(dragHandle) => (
@@ -368,7 +371,7 @@ export function MobileTaskList({
                                     onClick={() =>
                                       void navigate({
                                         to: '/tasks/$taskId',
-                                        params: { taskId: task.id },
+                                        params: { taskId: task.code || task.id },
                                       })
                                     }
                                   >
@@ -431,6 +434,9 @@ export function MobileTaskList({
                                         {value}
                                       </span>
                                     ))}
+                                    {task.code && (
+                                      <span className="shrink-0 font-mono">{task.code}</span>
+                                    )}
                                   </div>
                                 </div>
                               </div>

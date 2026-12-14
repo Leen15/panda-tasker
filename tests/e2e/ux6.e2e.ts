@@ -173,7 +173,7 @@ test('UX6: explicit title renaming, identical status chips and outside clicks on
       if (width === 1512) {
         await expect(page.getByRole('dialog', { name: 'Task details', exact: true })).toBeVisible();
         await page.keyboard.press('Escape');
-      } else await expect(page).toHaveURL(`/tasks/${tasks[1].id}`);
+      } else await expect(page).toHaveURL(`/tasks/${tasks[1].code}`);
       await page.goto(url);
       await expect(chip).toBeVisible();
       if (width === 390)
@@ -227,7 +227,7 @@ test('UX6: explicit title renaming, identical status chips and outside clicks on
       .getByRole('button', { name: 'Project options E2E UX6 Renamed project', exact: true })
       .click();
     await page.getByRole('menuitem', { name: 'Rename project', exact: true }).click();
-    await expect(page).toHaveURL(`/projects/${project.id}`);
+    await expect(page).toHaveURL(`/projects/${project.code}`);
     await expect(projectInput).toBeFocused();
     await projectInput.fill('E2E UX6 Mobile cancelled');
     await projectInput.press('Escape');

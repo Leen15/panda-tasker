@@ -245,13 +245,20 @@ export class NotificationService
       { id: delivery.id },
       { state: 'sending', attempts: delivery.attempts + 1 }
     );
-    const [context]: { project_name: string; list_name: string; status_name: string }[] =
-      await manager.query(
-        `SELECT p.name AS project_name, l.name AS list_name, s.name AS status_name FROM tasks t
+    const [context]: {
+      project_name: string;
+      list_name: string;
+      status_name: string;
+      task_code: string;
+    }[] = await manager.query(
+      `SELECT p.name AS project_name, l.name AS list_name, s.name AS status_name,
+                pc.code || '-' || tc.number AS task_code FROM tasks t
         JOIN task_lists l ON l.id = t.list_id JOIN projects p ON p.id = l.project_id
+        JOIN task_codes tc ON tc.task_id = t.id AND tc.is_current
+        JOIN project_codes pc ON pc.project_id = p.id AND pc.is_current
         JOIN list_statuses s ON s.id = t.status_id WHERE t.id = $1`,
-        [task.id]
-      );
+      [task.id]
+    );
     this.logger.log(
       `[Task-${task.id}][Delivery-${delivery.id}] Sending ${delivery.kind}, attempt ${delivery.attempts + 1}/${MAX_ATTEMPTS}`
     );
@@ -264,6 +271,7 @@ export class NotificationService
           language: user.language,
           title: task.title,
           taskId: task.id,
+          taskCode: context?.task_code,
           dueDate: task.dueDate,
           offset: delivery.offset,
           projectName: context?.project_name,

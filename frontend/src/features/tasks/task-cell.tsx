@@ -60,7 +60,7 @@ function TitleCell({
         onClick={() =>
           void navigate({
             to: '.',
-            search: (previous) => ({ ...previous, task: task.id }),
+            search: (previous) => ({ ...previous, task: task.code || task.id }),
             resetScroll: false,
           })
         }
@@ -69,6 +69,9 @@ function TitleCell({
       </button>
       <TaskIndicators task={task} />
       <SubtaskCount task={task} />
+      {task.code && (
+        <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{task.code}</span>
+      )}
       <TagCombobox compact task={task} tags={tags} projectId={projectId} disabled={disabled} />
       <div className="ml-auto flex items-center">
         <TaskRowMenu task={task} disabled={disabled} />

@@ -1,15 +1,31 @@
-import { Type } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import {
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
 import { MoveAnchorDto } from './common.dto.js';
+import { PROJECT_CODE_FORMAT } from '../utils/record-code.js';
 
-export class CreateProjectDto {
+class ProjectCodeDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @ValidateIf((_object, value) => value !== undefined)
+  @Matches(PROJECT_CODE_FORMAT)
+  code?: string;
+}
+
+export class CreateProjectDto extends ProjectCodeDto {
   @IsString() @IsNotEmpty() @MaxLength(160) name!: string;
   @IsOptional() @IsString() @MaxLength(2000) description?: string;
   @IsOptional() @IsString() @MaxLength(64) icon?: string | null;
   @IsOptional() @IsString() @MaxLength(32) color?: string;
 }
 
-export class UpdateProjectDto {
+export class UpdateProjectDto extends ProjectCodeDto {
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(160) name?: string;
   @IsOptional() @IsString() @MaxLength(2000) description?: string;
   @IsOptional() @IsString() @MaxLength(64) icon?: string | null;

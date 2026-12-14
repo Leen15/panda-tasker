@@ -88,6 +88,7 @@ export function renderEmail(input: {
   language: 'en' | 'it';
   title: string;
   taskId: string;
+  taskCode?: string;
   dueDate?: string | null;
   // Days between the reminder and the due date; only set for reminders.
   offset?: number | null;
@@ -97,7 +98,7 @@ export function renderEmail(input: {
   publicUrl: string;
 }) {
   const copy = CATALOG[input.language];
-  const link = `${input.publicUrl.replace(/\/$/, '')}/tasks/${encodeURIComponent(input.taskId)}`;
+  const link = `${input.publicUrl.replace(/\/$/, '')}/tasks/${encodeURIComponent(input.taskCode ?? input.taskId)}`;
   const date = input.dueDate
     ? new Intl.DateTimeFormat(input.language === 'it' ? 'it-IT' : 'en-GB', {
         timeZone: 'UTC',

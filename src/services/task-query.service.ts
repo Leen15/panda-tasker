@@ -15,6 +15,7 @@ import { parseDecimal } from '../utils/decimal.js';
 import { ErrorCode } from '../utils/error-codes.js';
 import { CustomFieldService, isValidDate, type FieldValue } from './custom-field.service.js';
 import { ListService } from './list.service.js';
+import { findTaskIdByCode } from './task-codes.js';
 
 export type TagMode = 'any' | 'all' | 'none';
 export type FieldFilterOperator =
@@ -47,6 +48,7 @@ export type TaskQuery = {
 
 export type TaskRow = {
   id: string;
+  code: string;
   listId: string;
   parentId: string | null;
   parentTitle: string | null;
@@ -144,7 +146,10 @@ export class TaskQueryService {
         `EXISTS (SELECT 1 FROM task_assignees mine WHERE mine.task_id = t.id AND mine.user_id = ${params.add(user.id || '00000000-0000-4000-a000-000000000000')}::uuid)`
       );
     }
-    this.applyFilters(parts, params, query);
+    const codeMatch = query.search
+      ? await findTaskIdByCode(this.dataSource.manager, query.search)
+      : undefined;
+    this.applyFilters(parts, params, query, codeMatch);
 
     const limit = Math.min(Math.max(query.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
     const offset = Math.max(query.offset ?? 0, 0);
@@ -217,7 +222,13 @@ export class TaskQueryService {
       (field) => aliases.get(field.id) ?? 'NULL'
     );
     return {
-      from: ['tasks t', 'JOIN list_statuses s ON s.id = t.status_id', ...joins].join(' '),
+      from: [
+        'tasks t',
+        'JOIN list_statuses s ON s.id = t.status_id',
+        'JOIN task_codes tc ON tc.task_id = t.id AND tc.is_current',
+        'JOIN project_codes pc ON pc.project_id = tc.project_id AND pc.is_current',
+        ...joins,
+      ].join(' '),
       where: [
         `EXISTS (SELECT 1 FROM task_lists scope_list WHERE scope_list.id = t.list_id AND scope_list.project_id = ${params.add(projectId)}::uuid)`,
       ],
@@ -235,6 +246,7 @@ export class TaskQueryService {
     });
     return [
       't.id',
+      "pc.code || '-' || tc.number AS code",
       'ARRAY(SELECT ta.user_id FROM task_assignees ta WHERE ta.task_id = t.id ORDER BY ta.user_id) AS assignee_ids',
       't.list_id',
       't.parent_task_id',
@@ -281,6 +293,7 @@ export class TaskQueryService {
       hasDescription: descriptionPreview.length > 0,
       descriptionPreview,
       id: String(row.id),
+      code: String(row.code),
       listId: String(row.list_id),
       parentId: (row.parent_task_id as string | null) ?? null,
       parentTitle: (row.parent_title as string | null) ?? null,
@@ -303,7 +316,12 @@ export class TaskQueryService {
     };
   }
 
-  private applyFilters(parts: QueryParts, params: Params, query: TaskQuery): void {
+  private applyFilters(
+    parts: QueryParts,
+    params: Params,
+    query: TaskQuery,
+    codeMatch?: string
+  ): void {
     const where = parts.where;
     if (query.assigneeIds?.length)
       where.push(
@@ -316,7 +334,8 @@ export class TaskQueryService {
     const search = query.search?.trim();
     if (search) {
       const pattern = params.add(`%${escapeLike(search)}%`);
-      where.push(`(t.title ILIKE ${pattern} OR t.description ILIKE ${pattern})`);
+      const codeCondition = codeMatch ? ` OR t.id = ${params.add(codeMatch)}::uuid` : '';
+      where.push(`(t.title ILIKE ${pattern} OR t.description ILIKE ${pattern}${codeCondition})`);
     }
     if (query.statusIds?.length)
       where.push(`t.status_id = ANY(${params.add(query.statusIds)}::uuid[])`);

@@ -57,7 +57,7 @@ test('M6 mobile: grouped cards, full-screen task, add, selection/bulk and PWA sh
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: task.title, exact: true }).click();
-    await expect(page).toHaveURL(`/tasks/${task.id}`);
+    await expect(page).toHaveURL(`/tasks/${task.code}`);
     const status = page.getByRole('button', { name: `Status ${task.title}`, exact: true });
     await status.click();
     await page.getByRole('menuitem', { name: list.statuses[1].name, exact: true }).click();

@@ -6,6 +6,7 @@ import { AccessService } from './access.service.js';
 export type WorkspaceOverview = {
   projects: {
     id: string;
+    code: string;
     name: string;
     description: string;
     color: string;
@@ -20,6 +21,7 @@ export type WorkspaceOverview = {
   }[];
   myTasks: {
     id: string;
+    code: string;
     title: string;
     dueDate: string | null;
     isOverdue: boolean;
@@ -44,7 +46,8 @@ export class WorkspaceOverviewService {
     // Scope before aggregating; never fetch tasks from inaccessible projects.
     const [row]: { overview: WorkspaceOverview }[] = await this.db.query(
       `WITH visible_projects AS MATERIALIZED (
-        SELECT p.* FROM projects p
+        SELECT p.*, pc.code FROM projects p
+        JOIN project_codes pc ON pc.project_id = p.id AND pc.is_current
         WHERE p.archived_at IS NULL AND ($1::boolean OR EXISTS (
           SELECT 1 FROM project_members pm WHERE pm.project_id = p.id AND pm.user_id = $2::uuid
         ))
@@ -71,7 +74,7 @@ export class WorkspaceOverviewService {
       )
       SELECT jsonb_build_object(
         'projects', COALESCE((SELECT jsonb_agg(jsonb_build_object(
-          'id', p.id, 'name', p.name, 'description', p.description, 'color', p.color,
+          'id', p.id, 'code', p.code, 'name', p.name, 'description', p.description, 'color', p.color,
           'icon', p.icon, 'position', p.position, 'lists', COALESCE(l.lists, '[]'::jsonb),
           'open', COALESCE(c.open, 0), 'overdue', COALESCE(c.overdue, 0),
           'dueSoon', COALESCE(c.due_soon, 0), 'completed', COALESCE(c.completed, 0),
@@ -79,12 +82,13 @@ export class WorkspaceOverviewService {
         ) ORDER BY p.position, p.id) FROM visible_projects p
           LEFT JOIN counts c ON c.project_id = p.id LEFT JOIN list_groups l ON l.project_id = p.id), '[]'::jsonb),
         'myTasks', COALESCE((SELECT jsonb_agg(jsonb_build_object(
-          'id', t.id, 'title', t.title, 'dueDate', t.due_date,
+          'id', t.id, 'code', p.code || '-' || tc.number, 'title', t.title, 'dueDate', t.due_date,
           'isOverdue', COALESCE(t.due_date < calendar.today, false),
           'projectId', p.id, 'projectName', p.name, 'projectColor', p.color,
           'listId', l.id, 'listName', l.name
         ) ORDER BY t.due_date ASC NULLS LAST, t.title, t.id)
           FROM visible_tasks t JOIN visible_lists l ON l.id = t.list_id
+          JOIN task_codes tc ON tc.task_id = t.id AND tc.is_current
           JOIN visible_projects p ON p.id = t.project_id CROSS JOIN calendar
           WHERE t.category = 'active' AND EXISTS (
             SELECT 1 FROM task_assignees a WHERE a.task_id = t.id AND a.user_id = $2::uuid

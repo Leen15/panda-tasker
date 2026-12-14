@@ -1,11 +1,69 @@
 import type { APIRequestContext } from '@playwright/test';
-import { editDescription, expect, test } from './ui';
+import { editDescription, expect, searchInput, test } from './ui';
 
 async function create(request: APIRequestContext, path: string, data: object) {
   const response = await request.post(`/api${path}`, { data });
   expect(response.ok(), await response.text()).toBeTruthy();
-  return (await response.json()) as { id: string };
+  return (await response.json()) as { id: string; code: string };
 }
+
+test('renames a code and opens its aliases from both searches and shared links', async ({
+  context,
+  page,
+  request,
+}) => {
+  const project = await create(request, '/projects', { name: 'Code lookup project' });
+  const destination = await create(request, '/projects', { name: 'Code lookup destination' });
+  try {
+    const list = await create(request, '/lists', {
+      projectId: project.id,
+      name: 'Code lookup list',
+    });
+    const target = await create(request, '/lists', {
+      projectId: destination.id,
+      name: 'Destination list',
+    });
+    const task = await create(request, '/tasks', { listId: list.id, title: 'Find me by code' });
+    await create(request, '/tasks', { listId: list.id, title: 'Separate task' });
+
+    await page.goto(`/projects/${project.code}`);
+    await page
+      .locator('main')
+      .getByRole('button', { name: 'Project options Code lookup project' })
+      .click();
+    await page.getByRole('menuitem', { name: 'Change project code' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Change project code' });
+    const newCode = `C${Date.now().toString(36).slice(-5).toUpperCase()}`;
+    await dialog.getByLabel('Project code', { exact: true }).fill(newCode.toLowerCase());
+    await dialog.getByRole('button', { name: 'Change project code' }).click();
+    await expect(page).toHaveURL(`/projects/${newCode}`);
+    await page.goto(`/projects/${project.code}/lists/${list.id}`);
+    await expect(page).toHaveURL(`/projects/${newCode}/lists/${list.id}`);
+    await (await searchInput(page, 'Search in Code lookup list')).fill(task.code.toLowerCase());
+    await expect(page.locator('.task-row')).toHaveCount(1);
+    await expect(page.locator('.task-row')).toContainText('Find me by code');
+
+    const response = await request.post(`/api/tasks/${task.id}/move`, {
+      data: { listId: target.id },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    const moved = (await response.json()) as { code: string };
+    await page.getByRole('button', { name: 'Search tasks', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Search tasks' }).fill(task.code.toLowerCase());
+    const match = page.getByRole('option', { name: /Find me by code/ });
+    await expect(match).toContainText('Code match');
+    await match.click();
+    await expect(page).toHaveURL(`/tasks/${moved.code}`);
+    await page.goto(`/tasks/${task.code}`);
+    await expect(page).toHaveURL(`/tasks/${moved.code}`);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Copy link', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+  } finally {
+    await request.post(`/api/projects/${project.id}/archive`);
+    await request.post(`/api/projects/${destination.id}/archive`);
+  }
+});
 
 test('global search previews results and returns to the same selection and scroll position', async ({
   page,
@@ -55,7 +113,7 @@ test('global search previews results and returns to the same selection and scrol
     const position = await scroll.evaluate((element) => element.scrollTop);
     expect(position).toBeGreaterThan(0);
     await comment.click();
-    await expect(page).toHaveURL(`/tasks/${commentTask.id}`);
+    await expect(page).toHaveURL(`/tasks/${commentTask.code}`);
     await expect(page.getByRole('button', { name: 'Task title', exact: true })).toHaveText(
       'Review QA notes'
     );
@@ -74,7 +132,7 @@ test('global search previews results and returns to the same selection and scrol
     await comment.press('ArrowUp');
     await expect(dialog.getByRole('option', { selected: true })).toContainText('Update checklist');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(`/tasks/${description.id}`);
+    await expect(page).toHaveURL(`/tasks/${description.code}`);
     await page.keyboard.press('ControlOrMeta+k');
     await field.fill(`QA confirmed ${term}`);
     await expect(dialog.getByRole('option')).toHaveCount(1);
@@ -92,7 +150,7 @@ test('global search previews results and returns to the same selection and scrol
     await expect(preview).toBeHidden();
     await expect(comment).toContainText('QA confirmed');
     await comment.click();
-    await expect(page).toHaveURL(`/tasks/${commentTask.id}`);
+    await expect(page).toHaveURL(`/tasks/${commentTask.code}`);
     await page.getByRole('button', { name: 'Back to results', exact: true }).click();
     await expect(comment).toBeFocused();
   } finally {

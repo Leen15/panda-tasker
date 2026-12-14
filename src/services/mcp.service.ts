@@ -37,6 +37,12 @@ import { AssigneeService } from './assignee.service.js';
 import { AttachmentService } from './attachment.service.js';
 
 const UUID = { type: 'string', format: 'uuid' };
+const PROJECT_REFERENCE = {
+  anyOf: [UUID, { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9]{0,5}$' }],
+};
+const TASK_REFERENCE = {
+  anyOf: [UUID, { type: 'string', pattern: '^[A-Za-z][A-Za-z0-9]{0,5}-[1-9][0-9]{0,18}$' }],
+};
 const TEXT = { type: 'string' };
 const BOOL = { type: 'boolean' };
 const DATE = { type: ['string', 'null'], format: 'date' };
@@ -142,21 +148,28 @@ export class McpService {
       name,
       description,
       inputSchema,
-      run,
+      run: async (args, actor) => {
+        const resolved = { ...args };
+        if (typeof args.projectId === 'string')
+          resolved.projectId = await projects.resolveReference(args.projectId);
+        if (typeof args.taskId === 'string')
+          resolved.taskId = await tasks.resolveReference(args.taskId);
+        return run(resolved, actor);
+      },
       annotations: { readOnlyHint: readOnly, destructiveHint: !readOnly, openWorldHint: false },
     });
     this.tools = [
       define(
         'list_members',
         'List active members and administrators assignable in a project.',
-        object({ projectId: UUID }, ['projectId']),
+        object({ projectId: PROJECT_REFERENCE }, ['projectId']),
         (a) => users.members(id(a, 'projectId')),
         true
       ),
       define(
         'change_task_assignees',
         'Set, add or remove task assignees. Only active project members and administrators are assignable.',
-        object({ taskId: UUID, change: object({ set: ids, add: ids, remove: ids }) }, [
+        object({ taskId: TASK_REFERENCE, change: object({ set: ids, add: ids, remove: ids }) }, [
           'taskId',
           'change',
         ]),
@@ -175,7 +188,7 @@ export class McpService {
       define(
         'list_lists',
         'List lists and their statuses and columns within one project.',
-        object({ projectId: UUID, includeArchived: BOOL }, ['projectId']),
+        object({ projectId: PROJECT_REFERENCE, includeArchived: BOOL }, ['projectId']),
         (a) => lists.listByProject(id(a, 'projectId'), a.includeArchived === true),
         true
       ),
@@ -189,28 +202,28 @@ export class McpService {
       define(
         'list_tags',
         'List project tags and task counts.',
-        object({ projectId: UUID }, ['projectId']),
+        object({ projectId: PROJECT_REFERENCE }, ['projectId']),
         (a) => tags.list(id(a, 'projectId')),
         true
       ),
       define(
         'list_fields',
         'List project custom field definitions, types, options and formulas.',
-        object({ projectId: UUID, includeArchived: BOOL }, ['projectId']),
+        object({ projectId: PROJECT_REFERENCE, includeArchived: BOOL }, ['projectId']),
         (a) => fields.list(id(a, 'projectId'), a.includeArchived !== false),
         true
       ),
       define(
         'query_tasks',
-        'Query tasks in one list with combined filters, pagination, sorting and backend totals over all matches. Decimal values are strings.',
+        'Query tasks in one list with combined filters (including a task code in search), pagination, sorting and backend totals over all matches. Decimal values are strings.',
         object({ listId: UUID, query: querySchema }, ['listId']),
         async (a) => queries.query(id(a, 'listId'), await dto(TaskQueryDto, a.query ?? {})),
         true
       ),
       define(
         'get_task',
-        'Get task detail including description, custom values, comments, activity and attachment metadata.',
-        object({ taskId: UUID }, ['taskId']),
+        'Get task detail by code (for example PNT-123) or UUID, including description, custom values, comments, activity and attachment metadata.',
+        object({ taskId: TASK_REFERENCE }, ['taskId']),
         async (a) => ({
           task: await tasks.get(id(a, 'taskId')),
           comments: await comments.list(id(a, 'taskId')),
@@ -240,14 +253,17 @@ export class McpService {
       define(
         'update_task',
         'Update task properties. Custom values are keyed by field UUID; null clears a value. Use change_task_tags to add or remove tags.',
-        object({ taskId: UUID, changes: object(taskProperties) }, ['taskId', 'changes']),
+        object({ taskId: TASK_REFERENCE, changes: object(taskProperties) }, ['taskId', 'changes']),
         async (a, actor) =>
           tasks.update(id(a, 'taskId'), await dto(UpdateTaskDto, a.changes), actor)
       ),
       define(
         'change_task_tags',
         'Add or remove project tags without changing unrelated tags.',
-        object({ taskId: UUID, change: object({ add: ids, remove: ids }) }, ['taskId', 'change']),
+        object({ taskId: TASK_REFERENCE, change: object({ add: ids, remove: ids }) }, [
+          'taskId',
+          'change',
+        ]),
         async (a, actor) =>
           tasks.changeTags(id(a, 'taskId'), await dto(ChangeTagsDto, a.change), actor)
       ),
@@ -256,7 +272,7 @@ export class McpService {
         'Upload an attachment to a task using raw base64-encoded file bytes (no data URI prefix). Maximum file size is ATTACHMENT_MAX_BYTES (20 MiB by default). Reuses the REST attachment storage, permissions and activity log.',
         object(
           {
-            taskId: UUID,
+            taskId: TASK_REFERENCE,
             name: { ...TEXT, minLength: 1, maxLength: 255 },
             mimeType: { ...TEXT, maxLength: 160 },
             contentBase64: { ...TEXT, minLength: 4 },
@@ -300,7 +316,7 @@ export class McpService {
       define(
         'add_comment',
         'Add a sanitized rich text HTML comment as the authenticated actor.',
-        object({ taskId: UUID, body: { ...TEXT, minLength: 1, maxLength: 100000 } }, [
+        object({ taskId: TASK_REFERENCE, body: { ...TEXT, minLength: 1, maxLength: 100000 } }, [
           'taskId',
           'body',
         ]),
@@ -310,17 +326,17 @@ export class McpService {
       define(
         'move_task',
         'Move or reorder a task, including its subtasks. Without a destination status, map by name, then category, then first status. Cross-project moves preserve compatible metadata; conflicting field settings or assignees without destination access abort the move.',
-        object({ taskId: UUID, destination: object({ listId: UUID, statusId: UUID, anchor }) }, [
-          'taskId',
-          'destination',
-        ]),
+        object(
+          { taskId: TASK_REFERENCE, destination: object({ listId: UUID, statusId: UUID, anchor }) },
+          ['taskId', 'destination']
+        ),
         async (a, actor) =>
           tasks.move(id(a, 'taskId'), await dto(MoveTaskDto, a.destination), actor)
       ),
       define(
         'delete_task',
         'Permanently delete a task and its subtasks, comments and attachments.',
-        object({ taskId: UUID }, ['taskId']),
+        object({ taskId: TASK_REFERENCE }, ['taskId']),
         async (a) => {
           await tasks.delete(id(a, 'taskId'));
           return { deleted: true };
@@ -329,7 +345,7 @@ export class McpService {
       define(
         'duplicate_task',
         'Duplicate task properties, tags and custom values without comments, attachments or prior history.',
-        object({ taskId: UUID, title: { ...TEXT, maxLength: 500 } }, ['taskId']),
+        object({ taskId: TASK_REFERENCE, title: { ...TEXT, maxLength: 500 } }, ['taskId']),
         async (a, actor) =>
           tasks.duplicate(
             id(a, 'taskId'),
@@ -340,7 +356,7 @@ export class McpService {
       define(
         'archive_task',
         'Archive or restore a task. Archived tasks remain queryable.',
-        object({ taskId: UUID, archived: BOOL }, ['taskId', 'archived']),
+        object({ taskId: TASK_REFERENCE, archived: BOOL }, ['taskId', 'archived']),
         (a, actor) => tasks.setArchived(id(a, 'taskId'), a.archived === true, actor)
       ),
       define(

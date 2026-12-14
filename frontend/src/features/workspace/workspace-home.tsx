@@ -38,7 +38,7 @@ function ProjectCard({ project }: { project: OverviewProject }) {
       <div className="flex-1 p-5">
         <Link
           to="/projects/$projectId"
-          params={{ projectId: project.id }}
+          params={{ projectId: project.code }}
           className="flex items-start gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span
@@ -111,7 +111,7 @@ function ProjectCard({ project }: { project: OverviewProject }) {
           <Link
             key={list.id}
             to="/projects/$projectId/lists/$listId"
-            params={{ projectId: project.id, listId: list.id }}
+            params={{ projectId: project.code, listId: list.id }}
             className="flex min-w-0 max-w-full items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <List className="size-3 shrink-0" />
@@ -226,7 +226,7 @@ export function WorkspaceHome() {
                 <Link
                   key={task.id}
                   to="/tasks/$taskId"
-                  params={{ taskId: task.id }}
+                  params={{ taskId: task.code }}
                   className="flex items-center gap-3 border-b px-4 py-3 last:border-0 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
                 >
                   <Circle

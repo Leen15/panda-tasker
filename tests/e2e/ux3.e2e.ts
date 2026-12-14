@@ -211,7 +211,7 @@ test('UX3: live and persisted sizing, flat ordering, compact menus and responsiv
     await page.getByRole('button', { name: tasks[0].title, exact: true }).click();
     const details = page.getByRole('dialog', { name: 'Task details', exact: true });
     await details.getByRole('button', { name: 'Next task', exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`task=${tasks[2].id}`));
+    await expect(page).toHaveURL(new RegExp(`task=${tasks[2].code}`));
     await details.getByRole('button', { name: 'Close', exact: true }).click();
     await shot('ungrouped');
     await page.getByRole('button', { name: 'User menu', exact: true }).click();
@@ -271,7 +271,7 @@ test('UX3: live and persisted sizing, flat ordering, compact menus and responsiv
       .getByTestId('mobile-field-summary')
       .first()
       .click();
-    await expect(page).toHaveURL(`/tasks/${tasks[0].id}`);
+    await expect(page).toHaveURL(`/tasks/${tasks[0].code}`);
     await page.goBack();
     await expect(page.getByTestId('mobile-task-list')).toBeVisible();
     await control(page, 'Customize view');

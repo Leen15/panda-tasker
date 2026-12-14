@@ -8,6 +8,8 @@ import { ListColumn } from './list-column.entity.js';
 import { ListStatus } from './list-status.entity.js';
 import { ProjectTag } from './project-tag.entity.js';
 import { Project } from './project.entity.js';
+import { ProjectCode } from './project-code.entity.js';
+import { TaskCode } from './task-code.entity.js';
 import { TaskActivity } from './task-activity.entity.js';
 import { TaskAttachment } from './task-attachment.entity.js';
 import { TaskComment } from './task-comment.entity.js';
@@ -26,6 +28,8 @@ export const ENTITIES = [
   TaskAssignee,
   ImportReference,
   Project,
+  ProjectCode,
+  TaskCode,
   TaskList,
   ListStatus,
   ProjectTag,

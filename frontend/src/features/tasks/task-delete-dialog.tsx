@@ -26,9 +26,11 @@ export function TaskDeleteDialog({ task, onClose }: { task: Task; onClose: () =>
       await api.deleteTask(task.id);
       await navigate({
         to: '/projects/$projectId/lists/$listId',
-        params: { projectId: detail.projectId, listId: detail.listId },
+        params: { projectId: detail.projectCode, listId: detail.listId },
         search: (previous) => ({ ...previous, task: undefined }),
-        resetScroll: pathname !== `/projects/${detail.projectId}/lists/${detail.listId}`,
+        resetScroll:
+          pathname !== `/projects/${detail.projectCode}/lists/${detail.listId}` &&
+          pathname !== `/projects/${detail.projectId}/lists/${detail.listId}`,
       });
       return detail.projectId;
     },

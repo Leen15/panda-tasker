@@ -41,7 +41,7 @@ export class ProjectController {
   }
 
   @Get(':id')
-  get(@Param('id', ParseUUIDPipe) id: string): Promise<ProjectResponse> {
+  get(@Param('id') id: string): Promise<ProjectResponse> {
     return this.projectService.get(id);
   }
 

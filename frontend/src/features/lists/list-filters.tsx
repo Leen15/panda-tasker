@@ -339,7 +339,7 @@ export function ListFilters({
             autoFocus
             className="h-9 w-32 pl-7 text-xs sm:w-48"
             aria-label={t('m108', { v0: list.name })}
-            placeholder={t('m109')}
+            placeholder={t('listTaskSearchPlaceholder')}
             maxLength={200}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
