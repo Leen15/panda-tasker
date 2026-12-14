@@ -1,13 +1,22 @@
 // Stable catalog keys are shared by both complete locales.
 export const en = {
   taskSearchLabel: 'Search tasks',
-  taskSearchPlaceholder: 'Search titles, descriptions, and comments…',
+  taskSearchPlaceholder: 'Search by task code, title, description, or comment…',
   taskSearchHelp: 'Enter at least two characters to find a task.',
   taskSearchScope: 'All accessible projects',
   taskSearchResults: 'Search results',
   taskSearchResultCount: 'Results shown: {{count}}',
   taskSearchPreview: 'Task preview',
   taskSearchMatchTitle: 'Title match',
+  taskSearchMatchCode: 'Code match',
+  listTaskSearchPlaceholder: 'Search by code or text',
+  projectCode: 'Project code',
+  changeProjectCode: 'Change project code',
+  changeProjectCodeHint: 'Existing project and task links will still work.',
+  projectCodeFormat: 'Start with a letter and use up to 6 letters or digits.',
+  projectCodeOptional:
+    'Use up to 6 letters or digits, starting with a letter. Leave blank to generate a code.',
+  'error.PROJECT_CODE_TAKEN': 'This project code is already reserved.',
   taskSearchMatchDescription: 'Description',
   taskSearchMatchComment: 'Comment',
   taskSearchArchived: 'Archived',

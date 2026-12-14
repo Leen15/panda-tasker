@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Archive, GripVertical, Palette, Pencil, Plus, Tags } from 'lucide-react';
+import { Archive, GripVertical, Hash, Palette, Pencil, Plus, Tags } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -58,7 +58,7 @@ export function ProjectMenu({
           <DropdownMenuItem
             onSelect={() => {
               isRenaming.current = true;
-              void navigate({ to: '/projects/$projectId', params: { projectId: project.id } });
+              void navigate({ to: '/projects/$projectId', params: { projectId: project.code } });
             }}
           >
             <Pencil />
@@ -92,6 +92,20 @@ export function ProjectMenu({
           {context.data?.isAdmin && (
             <>
               <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() =>
+                  onAction({
+                    kind: 'project',
+                    mode: 'code',
+                    id: project.id,
+                    name: project.name,
+                    code: project.code,
+                  })
+                }
+              >
+                <Hash />
+                {t('changeProjectCode')}
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() =>
                   onAction({

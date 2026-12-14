@@ -1,3 +1,4 @@
+import { assignTaskCodes } from './task-codes.js';
 import { lockContainerMoves, transferProjectMetadata, remapReferences } from './container-move.js';
 import { AccessService } from './access.service.js';
 import { Injectable } from '@nestjs/common';
@@ -250,10 +251,18 @@ export class ListService {
       const targetProjectId = projectId ?? list.projectId;
       await this.access.project(targetProjectId, manager);
       if (targetProjectId !== list.projectId) {
-        const tasks = await manager.findBy(Task, { listId: id });
+        const tasks = await manager.find(Task, {
+          where: { listId: id },
+          order: { createdAt: 'ASC', id: 'ASC' },
+        });
         const references = await transferProjectMetadata(
           manager,
           list.projectId,
+          targetProjectId,
+          tasks.map((task) => task.id)
+        );
+        await assignTaskCodes(
+          manager,
           targetProjectId,
           tasks.map((task) => task.id)
         );

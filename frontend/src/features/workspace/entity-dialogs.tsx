@@ -23,7 +23,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { PROJECT_COLORS, colorLabel, tagStyle } from '@/lib/format';
 import { keys } from '@/lib/query-client';
 import type { Project, TaskList } from '@/lib/types';
@@ -37,16 +37,25 @@ export type EntityAction =
       projectId?: string;
       name?: string;
     }
-  | { kind: 'project'; mode: 'color'; id: string; projectId?: never; name: string; color: string };
+  | { kind: 'project'; mode: 'color'; id: string; projectId?: never; name: string; color: string }
+  | { kind: 'project'; mode: 'code'; id: string; projectId?: never; name: string; code: string };
 
 export function EntityDialog({ action, onClose }: { action: EntityAction; onClose: () => void }) {
   const isEditingColor = action.mode === 'color';
+  const isEditingCode = action.mode === 'code';
+  const showsCode = isEditingCode || (action.kind === 'project' && action.mode === 'create');
   const showsColorPicker =
     isEditingColor || (action.kind === 'project' && action.mode === 'create');
   const initialColor = (isEditingColor && action.color) || 'slate';
   const [name, setName] = useState(action.name ?? '');
   const [color, setColor] = useState(initialColor);
-  const canSubmit = isEditingColor ? color !== initialColor : Boolean(name.trim());
+  const [code, setCode] = useState(isEditingCode ? action.code : '');
+  const validCode = /^[A-Z][A-Z0-9]{0,5}$/.test(code.trim());
+  const canSubmit = isEditingCode
+    ? validCode && code.trim() !== action.code
+    : isEditingColor
+      ? color !== initialColor
+      : Boolean(name.trim()) && (!showsCode || !code.trim() || validCode);
   const client = useQueryClient();
   const navigate = useNavigate();
   const projectChange = useProjectChange();
@@ -57,11 +66,15 @@ export function EntityDialog({ action, onClose }: { action: EntityAction; onClos
         await projectChange.mutateAsync({ id: action.id, color });
         return;
       }
+      if (action.mode === 'code') {
+        await projectChange.mutateAsync({ id: action.id, code: code.trim() });
+        return;
+      }
       if (action.mode === 'create') {
         if (action.kind === 'project') {
-          const project = await api.createProject(name.trim(), color);
+          const project = await api.createProject(name.trim(), color, code.trim() || undefined);
           client.setQueryData<Project[]>(keys.projects, (rows) => [...(rows ?? []), project]);
-          await navigate({ to: '/projects/$projectId', params: { projectId: project.id } });
+          await navigate({ to: '/projects/$projectId', params: { projectId: project.code } });
         } else if (action.projectId) {
           const list = await api.createList(action.projectId, name.trim());
           client.setQueryData<TaskList[]>(keys.lists(action.projectId), (rows) => [
@@ -127,7 +140,9 @@ export function EntityDialog({ action, onClose }: { action: EntityAction; onClos
     );
   const title = isEditingColor
     ? t('changeProjectColor')
-    : `${action.mode === 'create' ? t('m388') : t('m389')} ${noun}`;
+    : isEditingCode
+      ? t('changeProjectCode')
+      : `${action.mode === 'create' ? t('m388') : t('m389')} ${noun}`;
   const palette = PROJECT_COLORS.includes(initialColor)
     ? PROJECT_COLORS
     : [initialColor, ...PROJECT_COLORS];
@@ -146,9 +161,11 @@ export function EntityDialog({ action, onClose }: { action: EntityAction; onClos
           <DialogDescription>
             {isEditingColor
               ? t('changeProjectColorHint', { name: action.name })
-              : action.mode === 'create'
-                ? t('m390', { v0: noun })
-                : t('m391')}
+              : isEditingCode
+                ? t('changeProjectCodeHint')
+                : action.mode === 'create'
+                  ? t('m390', { v0: noun })
+                  : t('m391')}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -158,7 +175,7 @@ export function EntityDialog({ action, onClose }: { action: EntityAction; onClos
             if (canSubmit && !mutation.isPending) mutation.mutate();
           }}
         >
-          {!isEditingColor && (
+          {!isEditingColor && !isEditingCode && (
             <div className="space-y-2">
               <Label htmlFor="entity-name">{t('m392')}</Label>
               <Input
@@ -170,6 +187,26 @@ export function EntityDialog({ action, onClose }: { action: EntityAction; onClos
                 onChange={(e) => setName(e.target.value)}
                 disabled={mutation.isPending}
               />
+            </div>
+          )}
+          {showsCode && (
+            <div className="space-y-2">
+              <Label htmlFor="entity-code">{t('projectCode')}</Label>
+              <Input
+                id="entity-code"
+                autoFocus={isEditingCode}
+                autoCapitalize="characters"
+                autoComplete="off"
+                maxLength={6}
+                required={isEditingCode}
+                value={code}
+                onChange={(event) => setCode(event.target.value.toUpperCase())}
+                disabled={mutation.isPending}
+                aria-describedby="entity-code-hint"
+              />
+              <p id="entity-code-hint" className="text-xs text-muted-foreground">
+                {t(isEditingCode ? 'projectCodeFormat' : 'projectCodeOptional')}
+              </p>
             </div>
           )}
           {showsColorPicker && (
@@ -210,7 +247,10 @@ export function EntityDialog({ action, onClose }: { action: EntityAction; onClos
           )}
           {mutation.isError && (
             <p role="alert" className="text-destructive text-xs">
-              {t('m174')}{' '}
+              {mutation.error instanceof ApiError &&
+              mutation.error.errorCode === 'PROJECT_CODE_TAKEN'
+                ? t('error.PROJECT_CODE_TAKEN')
+                : t('m174')}
             </p>
           )}
           <Button type="submit" className="w-full" disabled={!canSubmit || mutation.isPending}>

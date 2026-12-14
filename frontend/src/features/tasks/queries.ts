@@ -102,6 +102,7 @@ export function useTaskActions(listId: string) {
           const now = new Date().toISOString();
           tasks.push({
             id: action.temporaryId,
+            code: '',
             listId,
             parentId: action.parentId ?? null,
             parentTitle: tasks.find((task) => task.id === action.parentId)?.title ?? null,

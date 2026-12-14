@@ -117,8 +117,12 @@ function ProjectTree({
               className={`size-3 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
             />
           </button>
-          <SidebarMenuButton asChild isActive={path === `/projects/${project.id}`} className="pr-8">
-            <Link to="/projects/$projectId" params={{ projectId: project.id }}>
+          <SidebarMenuButton
+            asChild
+            isActive={path === `/projects/${project.id}` || path === `/projects/${project.code}`}
+            className="pr-8"
+          >
+            <Link to="/projects/$projectId" params={{ projectId: project.code }}>
               <FolderClosed style={{ color: colorValue(project.color) }} />
               <span>{project.name}</span>
             </Link>

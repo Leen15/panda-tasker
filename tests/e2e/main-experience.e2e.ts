@@ -79,9 +79,9 @@ test('M2: creation, inline editing, persisted ordering, server totals and themes
     (r) => r.url().endsWith('/api/projects') && r.request().method() === 'POST'
   );
   await page.getByRole('button', { name: 'Create project', exact: true }).last().click();
-  const projectId = ((await (await createdProject).json()) as Project).id;
+  const { id: projectId, code } = (await (await createdProject).json()) as Project;
   cleanupProjectId = projectId;
-  await expect(page).toHaveURL(`/projects/${projectId}`);
+  await expect(page).toHaveURL(`/projects/${code}`);
   await page
     .locator('main')
     .getByRole('button', { name: `Project options ${projectName}`, exact: true })

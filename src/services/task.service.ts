@@ -1,3 +1,5 @@
+import { isUUID } from 'class-validator';
+import { assignTaskCodes, findTaskIdByCode } from './task-codes.js';
 import { lockContainerMoves, transferProjectMetadata } from './container-move.js';
 import { TaskAttachment } from '../models/task-attachment.entity.js';
 import { STORAGE_PROVIDER, type StorageProvider } from './storage/storage-provider.js';
@@ -34,6 +36,7 @@ import { TaskQueryService, type TaskRow } from './task-query.service.js';
 
 export type TaskDetail = TaskRow & {
   projectId: string;
+  projectCode: string;
   description: string;
   createdBy: string;
   sourceSystem: string | null;
@@ -80,20 +83,29 @@ export class TaskService {
   ) {}
 
   private async taskOrFail(id: string, manager: EntityManager): Promise<Task> {
-    const task = await this.access.task(id, manager);
+    let task = await this.access.task(id, manager);
     if (!manager.queryRunner?.isTransactionActive) return task;
-    await this.lockHierarchy(manager, task.listId);
-    return this.access.task(id, manager);
+    for (;;) {
+      const { listId } = task;
+      await this.lockHierarchy(manager, listId);
+      task = await this.access.task(id, manager);
+      if (task.listId === listId) return task;
+    }
   }
 
-  private async lockHierarchy(manager: EntityManager, listId: string): Promise<void> {
-    const list = await this.access.list(listId, manager);
+  private async lockHierarchy(manager: EntityManager, listId: string): Promise<TaskList> {
+    let list = await this.access.list(listId, manager);
     // One transaction lock covers hierarchy changes and moves between lists in the project.
     // Advisory locks do not conflict with the foreign-key locks acquired while moving tasks.
-    await manager.query(
-      "SELECT pg_advisory_xact_lock(hashtext('panda-tasker:task-hierarchy'), hashtext($1))",
-      [list.projectId]
-    );
+    for (;;) {
+      const { projectId } = list;
+      await manager.query(
+        "SELECT pg_advisory_xact_lock(hashtext('panda-tasker:task-hierarchy'), hashtext($1))",
+        [projectId]
+      );
+      list = await this.access.list(listId, manager);
+      if (list.projectId === projectId) return list;
+    }
   }
 
   private async validateParent(
@@ -142,13 +154,24 @@ export class TaskService {
     else task.completedAt = null;
   }
 
-  async get(id: string): Promise<TaskDetail> {
+  async resolveReference(reference: string): Promise<string> {
+    if (isUUID(reference)) return reference;
+    const id = await findTaskIdByCode(this.dataSource.manager, reference);
+    if (!id) throw new AppNotFoundException(ErrorCode.TASK_NOT_FOUND, 'Task not found');
+    await this.access.task(id);
+    return id;
+  }
+
+  async get(reference: string): Promise<TaskDetail> {
+    const id = await this.resolveReference(reference);
     const task = await this.taskOrFail(id, this.dataSource.manager);
     const projectId = await this.projectIdOf(task.listId, this.dataSource.manager);
     const [row] = await this.queryService.rowsByIds(projectId, [id]);
+    if (!row) throw new AppNotFoundException(ErrorCode.TASK_NOT_FOUND, 'Task not found');
     return {
       ...row,
       projectId,
+      projectCode: row.code.split('-')[0],
       description: task.description,
       createdBy: task.createdBy,
       sourceSystem: task.sourceSystem,
@@ -163,8 +186,7 @@ export class TaskService {
     options: { notifySelf?: boolean } = {}
   ): Promise<TaskDetail> {
     const id = await this.dataSource.transaction(async (manager) => {
-      const list = await this.listService.findOrFail(input.listId, manager);
-      await this.lockHierarchy(manager, list.id);
+      const list = await this.lockHierarchy(manager, input.listId);
       await this.validateParent(manager, list.id, input.parentId ?? null);
       const status = input.statusId
         ? await this.listService.statusInList(list.id, input.statusId, manager)
@@ -196,6 +218,7 @@ export class TaskService {
       });
       this.applyStatus(task, status);
       await manager.save(task);
+      await assignTaskCodes(manager, list.projectId, [task.id]);
       const assigneeIds = [
         ...new Set([
           ...(input.assigneeIds ?? []),
@@ -450,11 +473,16 @@ export class TaskService {
         this.listService.findOrFail(task.listId, manager),
         this.listService.findOrFail(targetListId, manager),
       ]);
-      if (from.projectId !== to.projectId && !isMovingWithParent)
+      if (from.projectId !== to.projectId && !isMovingWithParent) {
         await transferProjectMetadata(manager, from.projectId, to.projectId, [
           task.id,
           ...children.map((child) => child.id),
         ]);
+        await assignTaskCodes(manager, to.projectId, [
+          task.id,
+          ...children.map((child) => child.id),
+        ]);
+      }
       if (!input.statusId) {
         const sourceStatus = await manager.findOneByOrFail(ListStatus, { id: task.statusId });
         const statuses = await manager.find(ListStatus, {
@@ -569,6 +597,7 @@ export class TaskService {
       position: positionBetween(source.position, next?.position ?? null),
     });
     await manager.save(copy);
+    await assignTaskCodes(manager, await this.projectIdOf(copy.listId, manager), [copy.id]);
     await manager.query(
       `INSERT INTO task_tags (task_id, tag_id) SELECT $2, tag_id FROM task_tags WHERE task_id = $1`,
       [source.id, copy.id]

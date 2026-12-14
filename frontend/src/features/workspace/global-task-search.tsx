@@ -28,6 +28,7 @@ import type { TaskSearchResult } from '@/lib/types';
 import { Loading, QueryError } from '../shared/feedback';
 
 const sourceLabels = {
+  code: 'taskSearchMatchCode',
   title: 'taskSearchMatchTitle',
   description: 'taskSearchMatchDescription',
   comment: 'taskSearchMatchComment',
@@ -62,7 +63,7 @@ function SearchPreview({ task }: { task: TaskSearchResult }) {
       <p className="mb-2 text-xs font-medium text-muted-foreground">{t('taskSearchPreview')}</p>
       <h3 className="break-words text-lg leading-snug font-semibold">{task.title}</h3>
       <p className="mt-1 break-words text-xs text-muted-foreground">
-        {task.projectName} <span aria-hidden="true">›</span> {task.listName}
+        {task.code} · {task.projectName} <span aria-hidden="true">›</span> {task.listName}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Badge style={tagStyle(task.status.color)}>{task.status.name}</Badge>
@@ -165,7 +166,7 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
     openingTask.current = true;
     void navigate({
       to: '/tasks/$taskId',
-      params: { taskId: task.id },
+      params: { taskId: task.code },
       state: { taskSearchOrigin: locationKey },
     });
   }
@@ -297,7 +298,7 @@ export function GlobalTaskSearch({ userId }: { userId: string }) {
                         )}
                       </span>
                       <span className="block break-words text-xs text-muted-foreground">
-                        {task.projectName} · {task.listName} · {task.status.name}
+                        {task.code} · {task.projectName} · {task.listName} · {task.status.name}
                         {task.archived && ` · ${t('taskSearchArchived')}`}
                       </span>
                       <span className="mt-1 line-clamp-2 break-words text-xs/relaxed text-muted-foreground">

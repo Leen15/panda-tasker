@@ -38,7 +38,7 @@ function ProjectCard({ project }: { project: OverviewProject }) {
       <div className="flex-1 p-5">
         <Link
           to="/projects/$projectId"
-          params={{ projectId: project.id }}
+          params={{ projectId: project.code }}
           className="flex items-start gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span
@@ -226,7 +226,7 @@ export function WorkspaceHome() {
                 <Link
                   key={task.id}
                   to="/tasks/$taskId"
-                  params={{ taskId: task.id }}
+                  params={{ taskId: task.code }}
                   className="flex items-center gap-3 border-b px-4 py-3 last:border-0 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
                 >
                   <Circle

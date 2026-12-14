@@ -7,7 +7,7 @@ import { CompactSelect } from '../shared/compact-select';
 import { t } from '@/lib/i18n';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate, useParams, useRouter, useRouterState } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Copy,
   Link as LinkIcon,
@@ -364,7 +364,7 @@ function TaskWorkspace({
                 void flush()
                   .then(() =>
                     isFullPage
-                      ? openFullTask(next.id)
+                      ? openFullTask(next.code || next.id)
                       : navigate({
                           to: '.',
                           search: (previous) => ({ ...previous, task: next.id }),
@@ -382,7 +382,7 @@ function TaskWorkspace({
           aria-label={t('m303')}
           className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
         >
-          <Link to="/projects/$projectId" params={{ projectId: task.projectId }}>
+          <Link to="/projects/$projectId" params={{ projectId: task.projectCode }}>
             {projects.data?.find((project) => project.id === task.projectId)?.name ?? t('m304')}
           </Link>
           <span className="px-2">{t('m305')}</span>
@@ -402,7 +402,7 @@ function TaskWorkspace({
               aria-label={t('copyLink')}
               onClick={() => {
                 void navigator.clipboard
-                  .writeText(new URL(`/tasks/${task.id}`, window.location.origin).href)
+                  .writeText(new URL(`/tasks/${task.code}`, window.location.origin).href)
                   .then(() => toast.success(t('linkCopied')))
                   .catch(() => toast.error(t('copyLinkFailed')));
               }}
@@ -425,7 +425,7 @@ function TaskWorkspace({
                   .then(() => change.mutateAsync({ type: 'duplicate', id: task.id }))
                   .then((copy) =>
                     isFullPage
-                      ? openFullTask(copy.id)
+                      ? openFullTask(copy.code)
                       : navigate({
                           to: '.',
                           search: (previous) => ({ ...previous, task: copy.id }),
@@ -453,7 +453,7 @@ function TaskWorkspace({
                   params: { projectId: task.projectId, listId: task.listId },
                   search: (previous) => ({ ...previous, task: task.id }),
                 })
-              : navigate({ to: '/tasks/$taskId', params: { taskId: task.id } }));
+              : navigate({ to: '/tasks/$taskId', params: { taskId: task.code } }));
           }}
         >
           {isFullPage ? <PanelRight /> : <Expand />}
@@ -487,7 +487,7 @@ function TaskWorkspace({
         <div className="task-workspace-main min-w-0 space-y-7 overflow-y-auto px-5 py-6 md:px-9">
           <div>
             <p className="mb-2 text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
-              {t('m312')} {task.id.slice(0, 8)}
+              {task.code}
             </p>
             <h1>
               <InlineEdit
@@ -646,15 +646,44 @@ function TaskContent({
   isFullPage: boolean;
   returnToSearch?: () => void;
 }) {
-  const task = useQuery({
-    queryKey: keys.task(taskId),
-    queryFn: ({ signal }) => api.task(taskId, signal),
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const searchOrigin = useRouterState({ select: (state) => state.location.state.taskSearchOrigin });
+  const isCode = /^[a-z][a-z0-9]{0,5}-[0-9]+$/i.test(taskId);
+  const reference = useQuery({
+    queryKey: ['task-reference', taskId],
+    queryFn: async ({ signal }) => {
+      const detail = await api.task(taskId, signal);
+      client.setQueryData<Detail>(keys.task(detail.id), (previous) =>
+        previous?.code === detail.code ? previous : detail
+      );
+      return detail.id;
+    },
+    enabled: isCode,
   });
-  if (task.isPending) return <Loading />;
+  const id = isCode ? reference.data : taskId;
+  const task = useQuery({
+    queryKey: keys.task(id ?? ''),
+    queryFn: ({ signal }) => api.task(id!, signal),
+    enabled: !!id,
+  });
+  const currentCode = task.data?.code;
+  const redirectCode = isFullPage && isCode && currentCode !== taskId ? currentCode : undefined;
+  useEffect(() => {
+    if (redirectCode)
+      void navigate({
+        to: '/tasks/$taskId',
+        params: { taskId: redirectCode },
+        replace: true,
+        state: { taskSearchOrigin: searchOrigin },
+      });
+  }, [navigate, redirectCode, searchOrigin]);
+  if (isCode && reference.isError) return <QueryError retry={reference.refetch} />;
+  if (redirectCode || task.isPending) return <Loading />;
   if (task.isError) return <QueryError retry={task.refetch} />;
   return (
     <TaskWorkspace
-      key={taskId}
+      key={task.data.id}
       task={task.data}
       isFullPage={isFullPage}
       returnToSearch={returnToSearch}

@@ -271,7 +271,7 @@ test('UX3: live and persisted sizing, flat ordering, compact menus and responsiv
       .getByTestId('mobile-field-summary')
       .first()
       .click();
-    await expect(page).toHaveURL(`/tasks/${tasks[0].id}`);
+    await expect(page).toHaveURL(`/tasks/${tasks[0].code}`);
     await page.goBack();
     await expect(page.getByTestId('mobile-task-list')).toBeVisible();
     await control(page, 'Customize view');

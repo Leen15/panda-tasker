@@ -277,7 +277,7 @@ test('UX1: inline tags, project manager, compact description, aligned cells and 
     tasks[0].title
   );
   await modal.getByRole('button', { name: 'Open full page' }).click();
-  await expect(page).toHaveURL(`/tasks/${tasks[0].id}`);
+  await expect(page).toHaveURL(`/tasks/${tasks[0].code}`);
   await expect(page.locator('.task-workspace-panels > aside')).toBeVisible();
   await page.getByRole('button', { name: 'Open in modal' }).click();
   await modal.getByRole('button', { name: 'Close', exact: true }).click();

@@ -289,7 +289,7 @@ test('UX4: compact creation, optimistic status and undo, full-width grid, groupi
     await modal.getByRole('button', { name: 'Copy link', exact: true }).click();
     await expect(page.getByText('Link copied', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      `http://127.0.0.1:${process.env.PT_E2E_PORT ?? '4300'}/tasks/${task.id}`
+      `http://127.0.0.1:${process.env.PT_E2E_PORT ?? '4300'}/tasks/${task.code}`
     );
     expect(
       (await modal.getByRole('button', { name: 'Duplicate task', exact: true }).boundingBox())!

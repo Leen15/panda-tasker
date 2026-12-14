@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { CompactSelect } from '../shared/compact-select';
 import { useLists, useProjects } from './queries';
 import { api } from '@/lib/api';
-import { keys } from '@/lib/query-client';
+import { keys, refreshTaskSearch } from '@/lib/query-client';
 import { t } from '@/lib/i18n';
 import { errorMessage } from '@/lib/error-message';
 import type { Task, TaskList } from '@/lib/types';
@@ -44,6 +44,7 @@ export function ContainerMoveDialog({
     onSuccess: async (result) => {
       if (entity.kind === 'task') client.setQueryData(keys.task(entity.task.id), result);
       await Promise.all([
+        refreshTaskSearch(client),
         client.invalidateQueries({ queryKey: keys.overview }),
         client.invalidateQueries({ queryKey: ['activity'] }),
         client.invalidateQueries({ queryKey: keys.lists(sourceProjectId) }),

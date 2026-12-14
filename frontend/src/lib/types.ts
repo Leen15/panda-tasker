@@ -1,5 +1,6 @@
 export type Project = {
   id: string;
+  code: string;
   name: string;
   description: string;
   icon: string | null;
@@ -77,6 +78,7 @@ export type Task = {
   subtaskCount: number;
   groupStatusId: string;
   id: string;
+  code: string;
   listId: string;
   statusId: string;
   title: string;
@@ -97,6 +99,7 @@ export type Task = {
 };
 export type TaskDetail = Task & {
   projectId: string;
+  projectCode: string;
   description: string;
   createdBy: string;
   sourceSystem: string | null;
@@ -105,6 +108,7 @@ export type TaskDetail = Task & {
 export type AggregateValues = Record<string, string | null>;
 export type TaskSearchResult = {
   id: string;
+  code: string;
   title: string;
   descriptionPreview: string;
   projectName: string;
@@ -112,7 +116,7 @@ export type TaskSearchResult = {
   status: { name: string; color: string };
   archived: boolean;
   match: {
-    source: 'title' | 'description' | 'comment';
+    source: 'code' | 'title' | 'description' | 'comment';
     excerpt: { before: string; text: string; after: string };
   };
 };
@@ -233,6 +237,7 @@ export type UserContext = {
 export type WorkspaceOverview = {
   projects: {
     id: string;
+    code: string;
     name: string;
     description: string;
     color: string;
@@ -247,6 +252,7 @@ export type WorkspaceOverview = {
   }[];
   myTasks: {
     id: string;
+    code: string;
     title: string;
     dueDate: string | null;
     isOverdue: boolean;

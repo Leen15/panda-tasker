@@ -54,8 +54,8 @@ test('reorders projects from Home and persists the sidebar order', async ({ page
     const links = await sidebar
       .getByRole('link')
       .evaluateAll((rows) => rows.map((row) => row.getAttribute('href')));
-    expect(links.filter((href) => projects.some((p) => href === `/projects/${p.id}`))).toEqual(
-      expected.map((id) => `/projects/${id}`)
+    expect(links.filter((href) => projects.some((p) => href === `/projects/${p.code}`))).toEqual(
+      expected.map((id) => `/projects/${projects.find((project) => project.id === id)!.code}`)
     );
     await page.getByRole('button', { name: 'Reorder projects', exact: true }).click();
     const start = (await page

@@ -9,18 +9,24 @@ Start with a project and a list, then give tasks statuses, dates, and enough con
 3. Add a task named **Review the homepage**, give it a due date, and leave it in **To do**. Open the task by clicking its title to add a description, checklist work as subtasks, a comment, or a file. Tasks can have one level of subtasks.
 4. Change the status to **Done** once the review is complete. Open the activity history to see the status change. The workspace home summarizes project progress, upcoming deadlines, and tasks assigned to you.
 
-Expand a task to its full page to get a direct link you can share with people who have project access. Duplicating a task copies its properties and description. Comments, attachments, and activity history stay with the original task.
+## Use project and task codes
+
+Set a project code when creating the project or leave the field blank to generate one from the name. Codes start with a letter and contain up to six letters or digits. An administrator can choose **Change project code** in the project menu. Earlier codes stay reserved for that project.
+
+Tasks and subtasks get sequential numbers across all lists in the project. Use **Copy link** in the project or task header to share an address such as `/projects/PTS` or `/tasks/PTS-123` with people who have access. Moving a task to another project assigns a number from the destination. Earlier codes and UUID links still open the same task as long as you can access its current project.
+
+Duplicating a task assigns a new number and copies its properties and description. Comments, attachments, and activity history stay with the original task.
 
 ## Find a task across projects
 
-1. Select **Search tasks** in the top bar, or press **Ctrl+K** or **⌘K**. Type at least two characters to search titles, descriptions, and comments across the projects you can access.
+1. Select **Search tasks** in the top bar, or press **Ctrl+K** or **⌘K**. Enter a full task code such as `pts-123`, or type at least two characters to search titles, descriptions, and comments across the projects you can access.
 2. Read the matching excerpt and its project and list. On desktop, use the arrow keys to move through results and see the selected task's preview. On mobile, the result itself shows the excerpt.
 3. Select a result or press **Enter** to open the task. Use **Back to results** or the browser's Back button to return to the same search and continue with the next task.
 
 ## Build a view and update tasks
 
 1. In a desktop list, edit common properties directly in the table. On a smaller screen, work from the status groups and open task details for edits.
-2. Use **Filters** to narrow the results, for example to tasks still in **To do**. Use **Group by** to organize matching rows and the sort controls to change their order. The current filters and sorting are reflected in the URL.
+2. Use **Filters** to narrow the results, for example to tasks still in **To do**. The list's **Search** field also accepts a current or earlier task code. Use **Group by** to organize matching rows and the sort controls to change their order. The current filters and sorting are reflected in the URL.
 3. Open **Columns** to choose visible columns and change their order or aggregation. Resize columns in the table. Use **Save view** to make the view the list default, or **Reset view** to clear the active view and return to manual order.
 4. Select rows with checkboxes or Shift-click to select a range. Bulk actions support up to 500 tasks in one project. For a status update spanning several lists, choose a status for each list. To move tasks, choose the destination list and status.
 

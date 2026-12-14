@@ -8,6 +8,22 @@ import type { Project, TaskList } from '@/lib/types';
 export function useProjects() {
   return useQuery({ queryKey: keys.projects, queryFn: ({ signal }) => api.projects(signal) });
 }
+export function useProjectReference(reference: string) {
+  const projects = useProjects();
+  const known = projects.data?.find(
+    ({ id, code }) => id === reference || code === reference.toUpperCase()
+  );
+  const resolved = useQuery({
+    queryKey: ['project-reference', reference],
+    queryFn: ({ signal }) => api.project(reference, signal),
+    enabled: !known && !projects.isPending,
+  });
+  return {
+    data: known ?? resolved.data,
+    isError: !known && resolved.isError,
+    refetch: resolved.refetch,
+  };
+}
 export function useLists(projectId: string) {
   return useQuery({
     queryKey: keys.lists(projectId),
@@ -23,7 +39,7 @@ export function useProjectChange() {
       id,
       archive,
       ...changes
-    }: { id: string; archive?: boolean } & Partial<Pick<Project, 'name' | 'color'>>) =>
+    }: { id: string; archive?: boolean } & Partial<Pick<Project, 'name' | 'color' | 'code'>>) =>
       archive ? api.archiveProject(id) : api.updateProject(id, changes),
     onMutate: async ({ id, name, color, archive }) => {
       const release = await acquireMutationLock(`project-${id}`);
@@ -69,11 +85,26 @@ export function useProjectChange() {
               ...p,
               ...(input.name !== undefined ? { name: project.name } : {}),
               ...(input.color !== undefined ? { color: project.color } : {}),
+              ...(input.code !== undefined ? { code: project.code } : {}),
             },
           ];
         })
       );
-      if (input.name !== undefined) void refreshTaskSearch(client);
+      if (input.name !== undefined || input.code !== undefined) void refreshTaskSearch(client);
+      if (input.code !== undefined) {
+        void client.invalidateQueries({
+          queryKey: ['project-reference'],
+          predicate: (query) => (query.state.data as Project | undefined)?.id === project.id,
+        });
+        void client.invalidateQueries({
+          queryKey: ['task'],
+          predicate: (query) =>
+            (query.state.data as { projectId?: string } | undefined)?.projectId === project.id,
+        });
+        const lists = client.getQueryData<TaskList[]>(keys.lists(project.id));
+        for (const list of lists ?? [])
+          void client.invalidateQueries({ queryKey: keys.tasks(list.id) });
+      }
     },
   });
 }

@@ -102,7 +102,7 @@ test('M3: drawer URL, full page, rich description, tags, comments, attachments a
   const downloadPath = await download.path();
   expect(await readFile(downloadPath!)).toEqual(fileData);
   await drawer.getByRole('button', { name: 'Open full page' }).click();
-  await expect(page).toHaveURL(`/tasks/${task.id}`);
+  await expect(page).toHaveURL(`/tasks/${task.code}`);
   await editDescription(page);
   await expect(page.getByRole('textbox', { name: 'Task description' })).toContainText(
     'E2E Descrizione persistente'

@@ -133,11 +133,13 @@ export const api = {
     return response.json() as Promise<TaskAttachment>;
   },
   projects: (signal?: AbortSignal) => request<Project[]>('/projects', 'GET', undefined, signal),
-  createProject: (name: string, color?: string) =>
-    request<Project>('/projects', 'POST', { name, color }),
+  project: (reference: string, signal?: AbortSignal) =>
+    request<Project>(`/projects/${encodeURIComponent(reference)}`, 'GET', undefined, signal),
+  createProject: (name: string, color?: string, code?: string) =>
+    request<Project>('/projects', 'POST', { name, color, code }),
   moveProject: (id: string, anchor: Anchor) =>
     request<Project>(`/projects/${id}/move`, 'POST', { anchor }),
-  updateProject: (id: string, changes: Partial<Pick<Project, 'name' | 'color'>>) =>
+  updateProject: (id: string, changes: Partial<Pick<Project, 'name' | 'color' | 'code'>>) =>
     request<Project>(`/projects/${id}`, 'PATCH', changes),
   archiveProject: (id: string) => request<Project>(`/projects/${id}/archive`, 'POST'),
   lists: (id: string, signal?: AbortSignal) =>

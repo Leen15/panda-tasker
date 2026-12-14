@@ -312,7 +312,7 @@ test('subtasks: mobile indentation, row creation, parent link and removal in the
       .toBe(f.parent.id);
     await page.screenshot({ path: '/tmp/codex-delegate/pt-sub-ux-mobile.png', fullPage: true });
     await child.getByRole('button', { name: f.child.title, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/tasks/${f.child.id}$`));
+    await expect(page).toHaveURL(new RegExp(`/tasks/${f.child.code}$`));
     await expect(
       page.getByRole('button', { name: 'Parent: E2E Parent', exact: true })
     ).toBeVisible();

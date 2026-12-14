@@ -92,7 +92,7 @@ export class TaskController {
   }
 
   @Get('tasks/:id')
-  get(@Param('id', ParseUUIDPipe) id: string): Promise<TaskDetail> {
+  get(@Param('id') id: string): Promise<TaskDetail> {
     return this.taskService.get(id);
   }
 

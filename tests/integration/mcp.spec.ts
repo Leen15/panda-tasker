@@ -91,6 +91,29 @@ describe('stateless MCP over HTTP', () => {
       expect(error.errorCode).toBe('TASK_NOT_FOUND');
     }
   });
+  it('resolves project and task codes in lookups, mutations, and task filters', async () => {
+    const { project, list } = await app.workspace();
+    const task = await app.task(list.id);
+    await app.api.patch(`/projects/${project.id}`, { code: 'PTS' });
+    expect(await call('list_lists', { projectId: project.code.toLowerCase() })).toMatchObject([
+      { id: list.id },
+    ]);
+    expect(await call('get_task', { taskId: task.code.toLowerCase() })).toMatchObject({
+      task: { id: task.id, code: 'PTS-1' },
+      comments: [],
+      attachments: [],
+    });
+    await call('add_comment', { taskId: 'pts-1', body: 'By code' });
+    expect(await call('get_task', { taskId: task.id })).toMatchObject({
+      comments: [expect.objectContaining({ body: 'By code' })],
+    });
+    expect(
+      await call('query_tasks', { listId: list.id, query: { search: task.code } })
+    ).toMatchObject({
+      total: 1,
+      tasks: [{ id: task.id, code: 'PTS-1' }],
+    });
+  });
   it('persists tools through the same domain services, totals and actor origin', async () => {
     const { project, list } = await app.workspace();
     const second = await app.list(project.id, 'Second');

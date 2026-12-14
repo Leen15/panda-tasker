@@ -1,13 +1,22 @@
 import type { en } from './en';
 export const it: Record<keyof typeof en, string> = {
   taskSearchLabel: 'Cerca task',
-  taskSearchPlaceholder: 'Cerca in titoli, descrizioni e commenti…',
+  taskSearchPlaceholder: 'Cerca per codice, titolo, descrizione o commento…',
   taskSearchHelp: 'Digita almeno due caratteri per cercare un task.',
   taskSearchScope: 'Tutti i progetti accessibili',
   taskSearchResults: 'Risultati di ricerca',
   taskSearchResultCount: 'Risultati mostrati: {{count}}',
   taskSearchPreview: 'Anteprima task',
   taskSearchMatchTitle: 'Titolo corrispondente',
+  taskSearchMatchCode: 'Codice corrispondente',
+  listTaskSearchPlaceholder: 'Cerca per codice o testo',
+  projectCode: 'Codice progetto',
+  changeProjectCode: 'Cambia codice progetto',
+  changeProjectCodeHint: 'I link esistenti a progetti e task continueranno a funzionare.',
+  projectCodeFormat: 'Inizia con una lettera e usa fino a 6 lettere o cifre.',
+  projectCodeOptional:
+    'Usa fino a 6 lettere o cifre, iniziando con una lettera. Lascia vuoto per generare il codice.',
+  'error.PROJECT_CODE_TAKEN': 'Questo codice progetto è già riservato.',
   taskSearchMatchDescription: 'Descrizione',
   taskSearchMatchComment: 'Commento',
   taskSearchArchived: 'Archiviato',
