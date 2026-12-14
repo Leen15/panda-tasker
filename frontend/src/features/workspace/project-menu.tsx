@@ -133,7 +133,11 @@ export function ProjectMenu({
             <QueryError retry={lists.refetch} />
           ) : (
             <div className="max-h-[60dvh] overflow-y-auto">
-              <ListOrder projectId={project.id} lists={lists.data ?? []} />
+              <ListOrder
+                projectId={project.id}
+                projectCode={project.code}
+                lists={lists.data ?? []}
+              />
             </div>
           )}
         </DialogContent>

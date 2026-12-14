@@ -388,7 +388,7 @@ function TaskWorkspace({
           <span className="px-2">{t('m305')}</span>
           <Link
             to="/projects/$projectId/lists/$listId"
-            params={{ projectId: task.projectId, listId: task.listId }}
+            params={{ projectId: task.projectCode, listId: task.listId }}
           >
             {list.data?.name ?? t('m306')}
           </Link>
@@ -450,7 +450,7 @@ function TaskWorkspace({
             void (isFullPage
               ? navigate({
                   to: '/projects/$projectId/lists/$listId',
-                  params: { projectId: task.projectId, listId: task.listId },
+                  params: { projectId: task.projectCode, listId: task.listId },
                   search: (previous) => ({ ...previous, task: task.code }),
                 })
               : navigate({ to: '/tasks/$taskId', params: { taskId: task.code } }));
@@ -471,7 +471,7 @@ function TaskWorkspace({
             void (isFullPage
               ? navigate({
                   to: '/projects/$projectId/lists/$listId',
-                  params: { projectId: task.projectId, listId: task.listId },
+                  params: { projectId: task.projectCode, listId: task.listId },
                 })
               : navigate({
                   to: '.',

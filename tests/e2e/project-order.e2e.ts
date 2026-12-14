@@ -97,7 +97,7 @@ test('reorders project lists and persists the sidebar order', async ({ page, req
           })
         ).json()) as TaskList
       );
-    await page.goto(`/projects/${project.id}`);
+    await page.goto(`/projects/${project.code}`);
     await page
       .locator('main')
       .getByRole('button', { name: `Project options ${project.name}` })
@@ -135,7 +135,7 @@ test('reorders project lists and persists the sidebar order', async ({ page, req
             .evaluateAll((rows) => rows.map((row) => row.getAttribute('href')))
         ).filter((href) => lists.some((list) => href?.endsWith(`/lists/${list.id}`)))
       )
-      .toEqual(expected.map((id) => `/projects/${project.id}/lists/${id}`));
+      .toEqual(expected.map((id) => `/projects/${project.code}/lists/${id}`));
   } finally {
     await request.post(`/api/projects/${project.id}/archive`);
   }

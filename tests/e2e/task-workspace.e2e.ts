@@ -38,7 +38,7 @@ async function fixture(request: APIRequestContext) {
     startDate: '2026-10-27',
     dueDate: '2026-11-20',
   });
-  return { project, list, task, url: `/projects/${project.id}/lists/${list.id}` };
+  return { project, list, task, url: `/projects/${project.code}/lists/${list.id}` };
 }
 test('M3: drawer URL, full page, rich description, tags, comments, attachments and duplication', async ({
   page,

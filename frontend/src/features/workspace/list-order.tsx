@@ -18,7 +18,15 @@ import { dragAccessibility } from '@/lib/drag-accessibility';
 import type { Anchor, TaskList } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 
-function ListRow({ list, disabled }: { list: TaskList; disabled: boolean }) {
+function ListRow({
+  list,
+  projectCode,
+  disabled,
+}: {
+  list: TaskList;
+  projectCode: string;
+  disabled: boolean;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({
     id: list.id,
     disabled,
@@ -43,7 +51,7 @@ function ListRow({ list, disabled }: { list: TaskList; disabled: boolean }) {
       </Button>
       <Link
         to="/projects/$projectId/lists/$listId"
-        params={{ projectId: list.projectId, listId: list.id }}
+        params={{ projectId: projectCode, listId: list.id }}
         className="flex min-w-0 flex-1 items-center gap-4 py-5"
       >
         <ListIcon className="size-5 shrink-0 text-muted-foreground" />
@@ -56,7 +64,15 @@ function ListRow({ list, disabled }: { list: TaskList; disabled: boolean }) {
   );
 }
 
-export function ListOrder({ projectId, lists }: { projectId: string; lists: TaskList[] }) {
+export function ListOrder({
+  projectId,
+  projectCode,
+  lists,
+}: {
+  projectId: string;
+  projectCode: string;
+  lists: TaskList[];
+}) {
   const client = useQueryClient();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const change = useMutation({
@@ -109,7 +125,12 @@ export function ListOrder({ projectId, lists }: { projectId: string; lists: Task
       <SortableContext items={lists} strategy={verticalListSortingStrategy}>
         <div className="divide-y">
           {lists.map((list) => (
-            <ListRow key={list.id} list={list} disabled={change.isPending} />
+            <ListRow
+              key={list.id}
+              list={list}
+              projectCode={projectCode}
+              disabled={change.isPending}
+            />
           ))}
         </div>
       </SortableContext>

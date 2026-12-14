@@ -111,7 +111,7 @@ function ProjectCard({ project }: { project: OverviewProject }) {
           <Link
             key={list.id}
             to="/projects/$projectId/lists/$listId"
-            params={{ projectId: project.id, listId: list.id }}
+            params={{ projectId: project.code, listId: list.id }}
             className="flex min-w-0 max-w-full items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             <List className="size-3 shrink-0" />

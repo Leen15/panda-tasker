@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { CompactSelect } from '../shared/compact-select';
-import { useLists, useProjects } from './queries';
+import { projectRouteReference, useLists, useProjects } from './queries';
 import { api } from '@/lib/api';
 import { keys, refreshTaskSearch } from '@/lib/query-client';
 import { t } from '@/lib/i18n';
@@ -61,7 +61,11 @@ export function ContainerMoveDialog({
       ]);
       await navigate({
         to: '/projects/$projectId/lists/$listId',
-        params: { projectId, listId: entity.kind === 'list' ? entity.list.id : listId },
+        params: {
+          projectId:
+            'projectCode' in result ? result.projectCode : projectRouteReference(client, projectId),
+          listId: entity.kind === 'list' ? entity.list.id : listId,
+        },
         search: () => ({}),
       });
       onClose();

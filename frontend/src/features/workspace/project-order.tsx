@@ -51,7 +51,7 @@ function ProjectRow({ project, disabled }: { project: Project; disabled: boolean
       </Button>
       <Link
         to="/projects/$projectId"
-        params={{ projectId: project.id }}
+        params={{ projectId: project.code }}
         className="flex min-w-0 flex-1 items-center gap-4 py-5"
       >
         <FolderClosed className="size-5 shrink-0" style={{ color: colorValue(project.color) }} />

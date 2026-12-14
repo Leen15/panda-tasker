@@ -91,9 +91,11 @@ function ProjectTree({
   onAction: (action: EntityAction) => void;
 }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  const [isExpanded, setExpanded] = useState(
-    () => readExpanded()[project.id] ?? path.includes(project.id)
-  );
+  const [, section, reference, child] = path.split('/');
+  const isCurrentProject =
+    section === 'projects' &&
+    (reference === project.id || reference?.toUpperCase() === project.code);
+  const [isExpanded, setExpanded] = useState(() => readExpanded()[project.id] ?? isCurrentProject);
   const lists = useLists(project.id);
   const toggle = () => {
     const next = !isExpanded;
@@ -117,11 +119,7 @@ function ProjectTree({
               className={`size-3 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
             />
           </button>
-          <SidebarMenuButton
-            asChild
-            isActive={path === `/projects/${project.id}` || path === `/projects/${project.code}`}
-            className="pr-8"
-          >
+          <SidebarMenuButton asChild isActive={isCurrentProject && !child} className="pr-8">
             <Link to="/projects/$projectId" params={{ projectId: project.code }}>
               <FolderClosed style={{ color: colorValue(project.color) }} />
               <span>{project.name}</span>
@@ -151,7 +149,7 @@ function ProjectTree({
                 >
                   <Link
                     to="/projects/$projectId/lists/$listId"
-                    params={{ projectId: project.id, listId: list.id }}
+                    params={{ projectId: project.code, listId: list.id }}
                   >
                     <ListIcon className="text-muted-foreground" />
                     <span>{list.name}</span>

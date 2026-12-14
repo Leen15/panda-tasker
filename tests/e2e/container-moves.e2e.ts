@@ -35,7 +35,7 @@ test('moves tasks and lists from their menus to another project', async ({ page,
       target.statuses[1].id
     );
     await dialog.getByRole('button', { name: 'Move', exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/projects/${projects[1].id}/lists/${target.id}`));
+    await expect(page).toHaveURL(new RegExp(`/projects/${projects[1].code}/lists/${target.id}`));
     expect(await (await request.get(`/api/tasks/${task.id}`)).json()).toMatchObject({
       listId: target.id,
       statusId: target.statuses[1].id,
@@ -64,7 +64,7 @@ test('moves tasks and lists from their menus to another project', async ({ page,
       listId: source.id,
       statusId: source.statuses[0].id,
     });
-    await page.goto(`/projects/${projects[0].id}/lists/${source.id}`);
+    await page.goto(`/projects/${projects[0].code}/lists/${source.id}`);
     await control(page, 'List actions');
     await page.getByRole('button', { name: 'Move to another project', exact: true }).click();
     const moveList = page.getByRole('dialog', { name: `Move “${source.name}”` });
@@ -73,7 +73,7 @@ test('moves tasks and lists from their menus to another project', async ({ page,
       projects[1].id
     );
     await moveList.getByRole('button', { name: 'Move', exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/projects/${projects[1].id}/lists/${source.id}`));
+    await expect(page).toHaveURL(new RegExp(`/projects/${projects[1].code}/lists/${source.id}`));
     expect((await (await request.get(`/api/lists/${source.id}`)).json()).projectId).toBe(
       projects[1].id
     );

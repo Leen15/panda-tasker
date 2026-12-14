@@ -27,7 +27,7 @@ import { api, ApiError } from '@/lib/api';
 import { PROJECT_COLORS, colorLabel, tagStyle } from '@/lib/format';
 import { keys } from '@/lib/query-client';
 import type { Project, TaskList } from '@/lib/types';
-import { useListChange, useProjectChange } from './queries';
+import { projectRouteReference, useListChange, useProjectChange } from './queries';
 
 export type EntityAction =
   | {
@@ -83,7 +83,7 @@ export function EntityDialog({ action, onClose }: { action: EntityAction; onClos
           ]);
           await navigate({
             to: '/projects/$projectId/lists/$listId',
-            params: { projectId: action.projectId, listId: list.id },
+            params: { projectId: projectRouteReference(client, action.projectId), listId: list.id },
           });
         }
         return;

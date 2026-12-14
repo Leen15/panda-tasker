@@ -1,12 +1,22 @@
 import { acquireMutationLock } from '@/lib/mutation-lock';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { byPosition } from '@/lib/format';
 import { keys, refreshTaskSearch } from '@/lib/query-client';
-import type { Project, TaskList } from '@/lib/types';
+import type { Project, TaskList, WorkspaceOverview } from '@/lib/types';
 
 export function useProjects() {
   return useQuery({ queryKey: keys.projects, queryFn: ({ signal }) => api.projects(signal) });
+}
+export function projectRouteReference(client: QueryClient, projectId: string) {
+  return (
+    client.getQueryData<Project[]>(keys.projects)?.find((project) => project.id === projectId)
+      ?.code ??
+    client
+      .getQueryData<WorkspaceOverview>(keys.overview)
+      ?.projects.find((project) => project.id === projectId)?.code ??
+    projectId
+  );
 }
 export function useProjectReference(reference: string) {
   const projects = useProjects();
