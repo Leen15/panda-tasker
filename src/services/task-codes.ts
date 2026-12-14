@@ -18,6 +18,8 @@ export async function assignTaskCodes(
   taskIds: string[]
 ): Promise<void> {
   if (!taskIds.length) return;
+  // Keep the lock order consistent with assignee changes and container moves.
+  await manager.query('SELECT pg_advisory_xact_lock(62106002)');
   await manager.query(
     'UPDATE task_codes SET is_current = false WHERE is_current AND task_id = ANY($1::uuid[])',
     [taskIds]

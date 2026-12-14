@@ -654,8 +654,8 @@ function TaskContent({
     queryKey: ['task-reference', taskId],
     queryFn: async ({ signal }) => {
       const detail = await api.task(taskId, signal);
-      client.setQueryData<Detail>(keys.task(detail.id), (previous) =>
-        previous?.code === detail.code ? previous : detail
+      client.setQueryData<Detail | undefined>(keys.task(detail.id), (previous) =>
+        previous?.code === detail.code ? undefined : detail
       );
       return detail.id;
     },
