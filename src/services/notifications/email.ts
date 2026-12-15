@@ -68,7 +68,7 @@ export function loadLogo(): Buffer | null {
   return logo;
 }
 function subjectFor(
-  input: { kind: NotificationKind; title: string; offset?: number | null },
+  input: { kind: NotificationKind; title: string; taskCode?: string; offset?: number | null },
   copy: (typeof CATALOG)['en']
 ) {
   if (input.kind === 'reminder' && input.offset != null) {
@@ -80,7 +80,8 @@ function subjectFor(
           : copy.inDays(input.offset);
     return `${when}: ${input.title}`;
   }
-  if (input.kind === 'reminder') return copy.reminder;
+  if (input.kind === 'reminder')
+    return input.taskCode ? `${copy.reminder}: ${input.title}` : copy.reminder;
   return `${input.kind === 'assigned' ? copy.assignedLabel : copy.created}: ${input.title}`;
 }
 export function renderEmail(input: {
@@ -99,6 +100,8 @@ export function renderEmail(input: {
 }) {
   const copy = CATALOG[input.language];
   const link = `${input.publicUrl.replace(/\/$/, '')}/tasks/${encodeURIComponent(input.taskCode ?? input.taskId)}`;
+  const taskTitle = input.taskCode ? `[${input.taskCode}] ${input.title}` : input.title;
+  const htmlTaskTitle = escapeHtml(taskTitle);
   const date = input.dueDate
     ? new Intl.DateTimeFormat(input.language === 'it' ? 'it-IT' : 'en-GB', {
         timeZone: 'UTC',
@@ -106,7 +109,7 @@ export function renderEmail(input: {
       }).format(new Date(`${input.dueDate}T12:00:00Z`))
     : '';
   const heading = copy[input.kind];
-  const subject = subjectFor(input, copy);
+  const subject = subjectFor({ ...input, title: taskTitle }, copy);
   const accent = ACCENT[input.kind];
   const badge =
     input.kind === 'reminder'
@@ -131,11 +134,11 @@ export function renderEmail(input: {
       ? `<td style="padding-right:10px"><img src="cid:${LOGO_CID}" width="32" height="32" alt="" style="display:block;border-radius:8px"></td>`
       : ''
   }<td style="font-size:16px;font-weight:700;color:#172033">Panda Tasker</td></tr></table>`;
-  const html = `<!doctype html><html lang="${input.language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#172033"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(input.title)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td>${header}</td></tr><tr><td style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid ${accent};border-radius:8px;padding:24px"><p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${accent}">${escapeHtml(badge)}</p>${breadcrumb ? `<p style="margin:0 0 6px;font-size:13px;color:#64748b">${escapeHtml(breadcrumb)}</p>` : ''}<h1 style="margin:0 0 16px;font-size:20px;line-height:1.35;color:#172033">${escapeHtml(input.title)}</h1>${details ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:20px">${details}</table>` : ''}<a href="${escapeHtml(link)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 20px;border-radius:6px">${escapeHtml(copy.open)}</a></td></tr><tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#94a3b8">${escapeHtml(copy.footer)}</td></tr></table></td></tr></table></body></html>`;
+  const html = `<!doctype html><html lang="${input.language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head><body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#172033"><div style="display:none;max-height:0;overflow:hidden;opacity:0">${htmlTaskTitle}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td>${header}</td></tr><tr><td style="background:#ffffff;border:1px solid #e2e8f0;border-left:4px solid ${accent};border-radius:8px;padding:24px"><p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:${accent}">${escapeHtml(badge)}</p>${breadcrumb ? `<p style="margin:0 0 6px;font-size:13px;color:#64748b">${escapeHtml(breadcrumb)}</p>` : ''}<h1 style="margin:0 0 16px;font-size:20px;line-height:1.35;color:#172033">${htmlTaskTitle}</h1>${details ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin-bottom:20px">${details}</table>` : ''}<a href="${escapeHtml(link)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 20px;border-radius:6px">${escapeHtml(copy.open)}</a></td></tr><tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.5;color:#94a3b8">${escapeHtml(copy.footer)}</td></tr></table></td></tr></table></body></html>`;
   const text = [
     heading,
     breadcrumb,
-    input.title,
+    taskTitle,
     date ? `${copy.due}: ${date}` : '',
     input.statusName ? `${copy.status}: ${input.statusName}` : '',
     `${copy.open}: ${link}`,

@@ -60,5 +60,5 @@ Active project members can work with the project's tasks. Administrators can acc
 
 ## Set notifications or install the app
 
-- If the server has [email delivery enabled](SELF-HOSTING.md#email), open **Settings → Notifications** to control task emails and due-date reminders. Administrators can set the reminder schedule in **System settings**.
+- If the server has [email delivery enabled](SELF-HOSTING.md#email), open **Settings → Notifications** to control task emails and due-date reminders. The email subject and body include the task code. Administrators can set the reminder schedule in **System settings**.
 - On HTTPS or localhost, use the browser's install action or Safari's **Add to Home Screen**. You can open the installed app's shell offline. A connection is required to load task data or make edits.
