@@ -11,6 +11,7 @@ for (const language of ['en', 'it'] as const) {
       language,
       title: 'E2E Release plan <review> & approval',
       taskId: 'preview-task',
+      taskCode: 'PTS-123',
       dueDate: '2026-11-01',
       publicUrl: 'http://127.0.0.1:4300',
     });

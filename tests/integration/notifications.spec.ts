@@ -243,6 +243,11 @@ describe('email notifications with a fake transport', () => {
     await service().run(new Date('2026-10-28T06:00:00Z'));
     await service().run(new Date('2026-10-28T08:00:00Z'));
     expect(send()).toHaveBeenCalledTimes(1);
+    expect(send().mock.calls[0][0]).toMatchObject({
+      subject: expect.stringContaining(`[${task.code}] ${task.title}`),
+      html: expect.stringContaining(`[${task.code}]`),
+      text: expect.stringContaining(`[${task.code}] ${task.title}`),
+    });
     await service().run(new Date('2026-10-29T06:00:00Z'));
     expect(send()).toHaveBeenCalledTimes(2);
     await f.db.update(Task, { id: task.id }, { dueDate: '2026-10-30' });

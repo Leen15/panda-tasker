@@ -120,6 +120,26 @@ describe('localized email and configuration', () => {
     expect(email.html).toContain('Proj &amp; Co › Tasks');
     expect(email.text).toContain('Status: To do');
   });
+  it.each([
+    ['task_created', null, 'Nuova attività'],
+    ['assigned', null, 'Assegnata a te'],
+    ['reminder', 0, 'Scade oggi'],
+    ['reminder', null, 'Promemoria scadenza attività'],
+  ] as const)('shows the task code in the %s email with offset %s', (kind, offset, prefix) => {
+    const email = renderEmail({
+      kind,
+      offset,
+      language: 'it',
+      title: 'Revisione <UI>',
+      taskId: 'legacy-id',
+      taskCode: 'PTS-123',
+      publicUrl: 'https://tasks.example.com',
+    });
+    expect(email.subject).toBe(`${prefix}: [PTS-123] Revisione <UI>`);
+    expect(email.html).toContain('>[PTS-123] Revisione &lt;UI&gt;</h1>');
+    expect(email.text.split('\n')).toContain('[PTS-123] Revisione <UI>');
+    expect(email.html).toContain('href="https://tasks.example.com/tasks/PTS-123"');
+  });
   it('is disabled by default and when enabled without required configuration', () => {
     vi.stubEnv('NOTIFICATIONS_ENABLED', 'false');
     expect(new MailService().isEnabled).toBe(false);
