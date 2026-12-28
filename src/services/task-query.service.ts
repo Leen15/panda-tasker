@@ -155,6 +155,8 @@ export class TaskQueryService {
     const offset = Math.max(query.offset ?? 0, 0);
     const order = this.orderBy(parts, { ...query, groupByStatus: false });
     const whereSql = parts.where.join(' AND ');
+    // Without an explicit sort, completed groups list the most recently completed tasks first.
+    const isCompletionOrder = query.groupByStatus && !query.sort?.length;
 
     const rowsSql = `WITH matching AS (
       SELECT ${this.selectList(parts)}, ROW_NUMBER() OVER (ORDER BY ${order}) AS sibling_rank
@@ -163,6 +165,7 @@ export class TaskQueryService {
       FROM matching t LEFT JOIN matching p ON p.id = t.parent_task_id
       JOIN list_statuses gs ON gs.id = COALESCE(p.status_id, t.status_id)
       ORDER BY ${query.groupByStatus ? 'gs.position ASC, gs.id ASC,' : ''}
+        ${isCompletionOrder ? "CASE WHEN gs.category = 'completed' THEN CASE WHEN p.id IS NULL THEN t.completed_at ELSE p.completed_at END END DESC NULLS LAST," : ''}
         COALESCE(p.sibling_rank, t.sibling_rank),
         CASE WHEN p.id IS NULL THEN 0 ELSE 1 END, t.sibling_rank
       LIMIT ${limit} OFFSET ${offset}`;

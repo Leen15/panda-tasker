@@ -148,9 +148,9 @@ export class TaskService {
     return value;
   }
 
-  private applyStatus(task: Task, status: ListStatus): void {
+  private applyStatus(task: Task, status: ListStatus, completedAt = new Date()): void {
     task.statusId = status.id;
-    if (status.category === StatusCategory.COMPLETED) task.completedAt ??= new Date();
+    if (status.category === StatusCategory.COMPLETED) task.completedAt ??= completedAt;
     else task.completedAt = null;
   }
 
@@ -452,7 +452,7 @@ export class TaskService {
   private async moveTask(
     manager: EntityManager,
     task: Task,
-    input: { listId?: string; statusId?: string; anchor?: MoveAnchor },
+    input: { listId?: string; statusId?: string; anchor?: MoveAnchor; completedAt?: Date },
     actor: Actor,
     isMovingWithParent = false
   ): Promise<void> {
@@ -516,7 +516,7 @@ export class TaskService {
         manager.findOneByOrFail(ListStatus, { id: task.statusId }),
         this.listService.statusInList(targetListId, destinationStatusId, manager),
       ]);
-      this.applyStatus(task, toStatus);
+      this.applyStatus(task, toStatus, input.completedAt);
       activities.push({
         taskId: task.id,
         type: ActivityType.STATUS_CHANGED,
@@ -790,6 +790,8 @@ export class TaskService {
             await this.listService.statusInList(action.listId, action.statusId, manager);
           }
           let anchor = action.anchor;
+          // One date for the whole selection keeps its order in groups sorted by completion.
+          const completedAt = new Date();
           for (const task of moving) {
             const previousPosition = task.position;
             await this.moveTask(
@@ -802,6 +804,7 @@ export class TaskService {
                     ? task.statusId
                     : action.statusId,
                 anchor,
+                completedAt,
               },
               actor
             );
@@ -878,11 +881,13 @@ export class TaskService {
     });
     const activities: { taskId: string; type: ActivityType; payload: Record<string, unknown> }[] =
       [];
+    // One date for the whole selection keeps its order in groups sorted by completion.
+    const completedAt = new Date();
     for (const task of tasks) {
       const to = statusFor.get(task.listId);
       if (!to || to.id === task.statusId) continue;
       const from = fromStatuses.find((status) => status.id === task.statusId);
-      this.applyStatus(task, to);
+      this.applyStatus(task, to, completedAt);
       task.updatedAt = new Date();
       activities.push({
         taskId: task.id,
