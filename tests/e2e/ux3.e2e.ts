@@ -282,6 +282,24 @@ test('UX3: live and persisted sizing, flat ordering, compact menus and responsiv
     await shot('mobile-view-panel');
     await page.keyboard.press('Escape');
     const mobileRow = page.locator(`[data-task-id="${tasks[0].id}"]`);
+    const actions = mobileRow.getByRole('button', {
+      name: `Actions ${tasks[0].title}`,
+      exact: true,
+    });
+    const groupRows = (index: number) =>
+      page
+        .getByRole('region', { name: `Group ${list.statuses[index].name}`, exact: true })
+        .locator('li[data-task-id]');
+    await actions.click();
+    await page.getByRole('menuitem', { name: 'Move to bottom', exact: true }).click();
+    await expect
+      .poll(async () => {
+        const result = await post<TaskQueryResult>(request, `/lists/${list.id}/tasks/query`, {});
+        return result.tasks.filter((task) => task.statusId === list.statuses[0].id).at(-1)?.id;
+      })
+      .toBe(tasks[0].id);
+    await page.reload();
+    await expect(groupRows(0).last()).toHaveAttribute('data-task-id', tasks[0].id);
     await mobileRow.getByRole('button', { name: 'Mark as done', exact: true }).click();
     await expect
       .poll(
@@ -289,21 +307,16 @@ test('UX3: live and persisted sizing, flat ordering, compact menus and responsiv
           ((await (await request.get(`/api/tasks/${tasks[0].id}`)).json()) as TaskDetail).statusId
       )
       .toBe(list.statuses[1].id);
-    await mobileRow.getByRole('button', { name: `Actions ${tasks[0].title}`, exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Move to bottom', exact: true }).click();
-    await expect
-      .poll(async () => {
-        const result = await post<TaskQueryResult>(request, `/lists/${list.id}/tasks/query`, {});
-        return result.tasks.filter((task) => task.statusId === list.statuses[1].id).at(-1)?.id;
-      })
-      .toBe(tasks[0].id);
+    await expect(groupRows(1).first()).toHaveAttribute('data-task-id', tasks[0].id);
+    // Completed groups follow the completion date, so their tasks cannot be reordered.
+    await actions.click();
+    await expect(page.getByRole('menuitem', { name: 'Delete task', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Move to bottom', exact: true })).toHaveCount(
+      0
+    );
+    await page.keyboard.press('Escape');
     await page.reload();
-    await expect(
-      page
-        .getByRole('region', { name: `Group ${list.statuses[1].name}`, exact: true })
-        .locator('li')
-        .last()
-    ).toHaveAttribute('data-task-id', tasks[0].id);
+    await expect(groupRows(1).first()).toHaveAttribute('data-task-id', tasks[0].id);
     await groupBy(page, false);
     await page.getByRole('button', { name: 'Save view', exact: true }).click();
     await page.goto(url);

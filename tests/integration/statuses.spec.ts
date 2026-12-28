@@ -92,4 +92,48 @@ describe('List statuses', () => {
     await api.error('delete', `/statuses/${l.statuses[0].id}`, {}, 'STATUS_LAST_IN_LIST');
     expect((await api.get<ListResponse>(`/lists/${l.id}`)).statuses).toHaveLength(1);
   });
+
+  it('lists completed groups from the most recently completed task, only without an explicit sort', async () => {
+    const { list: l } = await workspace();
+    const [todo, done] = l.statuses;
+    const open2 = await task(l.id, 'Open 2');
+    const first = await task(l.id, 'A done first');
+    const last = await task(l.id, 'B done last');
+    const child = await task(l.id, 'Child', { parentId: last.id });
+    const open1 = await task(l.id, 'Open 1');
+    const bulkA = await task(l.id, 'C bulk');
+    const bulkB = await task(l.id, 'D bulk');
+    await api.post(
+      '/tasks/bulk',
+      { taskIds: [bulkA.id, bulkB.id], action: { type: 'set_status', statusId: done.id } },
+      200
+    );
+    await api.patch(`/tasks/${first.id}`, { statusId: done.id });
+    await api.patch(`/tasks/${last.id}`, { statusId: done.id });
+    const ids = async (body: Record<string, unknown>) =>
+      (await query(l.id, body)).tasks.map((row) => row.id);
+    const open = [open2.id, open1.id];
+    const completed = [last.id, child.id, first.id, bulkA.id, bulkB.id];
+    expect(await ids({ groupByStatus: true })).toEqual([...open, ...completed]);
+    expect(await ids({ groupByStatus: true, sort: [] })).toEqual([...open, ...completed]);
+    expect(
+      await ids({ groupByStatus: true, sort: [{ column: 'title', direction: 'asc' }] })
+    ).toEqual([open1.id, open2.id, first.id, last.id, child.id, bulkA.id, bulkB.id]);
+    expect(await ids({})).toEqual([
+      open2.id,
+      first.id,
+      last.id,
+      child.id,
+      open1.id,
+      bulkA.id,
+      bulkB.id,
+    ]);
+    // Reopening returns the task to its manual position.
+    await api.patch(`/tasks/${first.id}`, { statusId: todo.id });
+    expect((await ids({ groupByStatus: true })).slice(0, 3)).toEqual([
+      open2.id,
+      first.id,
+      open1.id,
+    ]);
+  });
 });

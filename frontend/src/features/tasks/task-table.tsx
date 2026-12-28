@@ -4,6 +4,7 @@ import { formatCount, formatTaskCount } from '@/lib/format';
 import { dragAccessibility } from '@/lib/drag-accessibility';
 import { t } from '@/lib/i18n';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { isOrderedByCompletion, orderCompletedTasks } from './completed-order';
 import { MobileTaskList } from './mobile-task-list';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useSelection } from './task-selection';
@@ -365,7 +366,11 @@ export function TaskTable({
   const actions = useTaskActions(list.id);
   const { mutateAsync: changeTask, isPending: isTaskSaving } = actions;
   const viewChange = useListChange(list.projectId);
-  const tasks = result.data?.tasks ?? EMPTY_TASKS;
+  const loadedTasks = result.data?.tasks ?? EMPTY_TASKS;
+  const tasks = useMemo(
+    () => orderCompletedTasks(loadedTasks, list.statuses, query),
+    [loadedTasks, list.statuses, query]
+  );
   const tree = useSubtaskTree(list.id, tasks);
   const { reconcile, isPending: isBulkSaving } = selection;
   useEffect(() => () => reconcile(list.id, []), [list.id, reconcile]);
@@ -544,6 +549,14 @@ export function TaskTable({
           ? String(over.id).slice(6)
           : overTask?.statusId;
     if (!statusId) return;
+    const isCompletionOrder =
+      !task.parentId &&
+      isOrderedByCompletion(
+        query,
+        list.statuses.find((status) => status.id === statusId)
+      );
+    // Dropping inside a completed group changes the status, never the order.
+    if (isCompletionOrder && moving.every((row) => row.statusId === statusId)) return;
     const siblings = tasks.filter(
       (row) =>
         row.parentId === task.parentId &&
@@ -562,7 +575,9 @@ export function TaskTable({
       id: task.id,
       ids,
       statusId,
-      anchor: { previousId: groupTasks[targetIndex - 1]?.id, nextId: groupTasks[targetIndex]?.id },
+      anchor: isCompletionOrder
+        ? {}
+        : { previousId: groupTasks[targetIndex - 1]?.id, nextId: groupTasks[targetIndex]?.id },
     });
   };
   const selectRow = (task: Task, isRange: boolean) => {
@@ -641,6 +656,7 @@ export function TaskTable({
             fields={fields}
             tags={tags}
             isSorted={!!query.sort?.length}
+            query={query}
             isGrouped={isGrouped}
             canDrag={canDrag}
             isDragSaving={isTaskSaving}

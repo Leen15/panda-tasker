@@ -1,4 +1,5 @@
 import { TaskRowMenu } from './task-row-menu';
+import { orderCompletedTasks } from './completed-order';
 import { TaskSubtasks } from './task-subtasks';
 import { toast } from 'sonner';
 import { StatusChip } from './status-chip';
@@ -298,16 +299,20 @@ function TaskWorkspace({
     }) ??
     {};
   const neighbors = useTasks(task.listId, taskQuery);
+  const neighborTasks = orderCompletedTasks(
+    neighbors.data?.tasks ?? [],
+    list.data?.statuses ?? [],
+    taskQuery
+  );
   const ordered =
     taskQuery.groupByStatus === false
-      ? (neighbors.data?.tasks ?? [])
-      : (list.data?.statuses.flatMap(
-          (status) =>
-            neighbors.data?.tasks.filter(
-              (item) =>
-                (neighbors.data?.tasks.find((parent) => parent.id === item.parentId)?.statusId ??
-                  item.statusId) === status.id
-            ) ?? []
+      ? neighborTasks
+      : (list.data?.statuses.flatMap((status) =>
+          neighborTasks.filter(
+            (item) =>
+              (neighborTasks.find((parent) => parent.id === item.parentId)?.statusId ??
+                item.statusId) === status.id
+          )
         ) ?? []);
   const currentIndex = ordered.findIndex((item) => item.id === task.id);
   const navigate = useNavigate();

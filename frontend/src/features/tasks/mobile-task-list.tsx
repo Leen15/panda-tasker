@@ -34,6 +34,7 @@ import type {
   CustomField,
   Tag,
   TaskList,
+  TaskQuery,
   TaskQueryResult,
   Task,
 } from '@/lib/types';
@@ -42,6 +43,7 @@ import { useTaskActions } from './queries';
 import { AssigneeCombobox } from './assignee-combobox';
 import { TagCombobox } from './tag-combobox';
 import { TaskRowMenu } from './task-row-menu';
+import { isOrderedByCompletion } from './completed-order';
 import { useListChange } from '../workspace/queries';
 
 function MobileTotals({
@@ -227,6 +229,7 @@ export function MobileTaskList({
   fields,
   tags,
   isSorted,
+  query,
   isGrouped,
   canDrag,
   isDragSaving,
@@ -236,6 +239,7 @@ export function MobileTaskList({
   fields: CustomField[];
   tags: Tag[];
   isSorted: boolean;
+  query: TaskQuery;
   isGrouped: boolean;
   canDrag: (task: Task) => boolean;
   isDragSaving: boolean;
@@ -445,7 +449,8 @@ export function MobileTaskList({
                                 task={task}
                                 disabled={disabled}
                                 reorderTasks={
-                                  isSorted
+                                  isSorted ||
+                                  (!task.parentId && isOrderedByCompletion(query, currentStatus))
                                     ? undefined
                                     : tasks.filter(
                                         (candidate) => candidate.parentId === task.parentId
